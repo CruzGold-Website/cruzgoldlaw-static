@@ -486,6 +486,62 @@ FB = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="curren
 IG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>'
 LI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>'
 
+# Zachary Gold's website FAQ (Nov 30, 2026): "Working with us" and "When you are ready", for people deciding whether to book
+BEFORE_FAQ = [
+  ("Are consultations free?",
+   "<p>Yes, for most immigration matters. There are a few limited exceptions, but in 9 cases out of 10 the consultation is completely free.</p>"),
+  ("Why do you ask if I am ready to start within 60 days?",
+   "<p>We serve thousands of clients, and many people need help, so we give consultation time first to people who are serious and ready to take action. "
+   "A consultation is a working meeting about your case: we review your history, tell you whether you qualify, and give you a plan and a price. "
+   "That advice has a short shelf life. Laws change, fees change, and your own facts change. If you are more than 60 days from starting, "
+   "<a href=\"/blog/\">our guides</a> will help you more today, and a consultation will help you more later.</p>"),
+  ("What does “ready to start” mean?",
+   "<ul><li>You have decided to move forward, and so has your spouse or family member if they are part of the case.</li>"
+   "<li>You can gather your basic documents: passports, birth and marriage certificates, and any immigration papers you have.</li>"
+   "<li>You have a plan for the first payment and the government filing fees.</li></ul>"),
+  ("Can I just ask a quick question by phone or email?",
+   "<p>We do not give case advice outside a consultation. One detail, like an old arrest, a past visa application, or how you entered the country, "
+   "can change the answer completely. A quick answer without your full history could hurt you.</p>"),
+  ("Where are you located? Do I need to live nearby?",
+   "<p>Our main office is at 830 Bear Tavern Road, Suite 108, in Ewing, New Jersey, and we also have offices in Hackensack, Philadelphia and Houston. "
+   "Immigration law is federal, so we also represent clients in other states and abroad. Most of the work can be done by phone, video and secure document upload.</p>"),
+  ("Do you speak Spanish?", "<p>Yes. ¡Hablamos español! Our team works in English and Spanish.</p>"),
+  ("How do I start?",
+   "<ol><li>Book a free consultation when you are within 60 days of starting.</li>"
+   "<li>We review your history and tell you whether you qualify, what the risks are, and what it will cost.</li>"
+   "<li>You sign a written agreement and make the first payment.</li>"
+   "<li>We send you a document checklist for your case and prepare the filing.</li>"
+   "<li>You review and sign, and we file.</li></ol>"),
+  ("What can I gather now?",
+   "<ul><li>Passports, current and expired, for everyone in the case</li>"
+   "<li>Birth certificates, marriage certificates and divorce decrees</li>"
+   "<li>Every immigration document you have ever received: visas, I-94 records, approval and denial notices, court papers</li>"
+   "<li>Certified court records for any arrest, anywhere, at any time</li>"
+   "<li>Tax returns for the last three years</li>"
+   "<li>For marriage cases: lease, joint bank statements, insurance and photos</li>"
+   "<li>A written timeline of every entry to and exit from the U.S.</li></ul>"),
+  ("What should I avoid doing before I start?",
+   "<ul><li>Do not leave the U.S. without legal advice.</li>"
+   "<li>Do not file forms on your own “to get started.” A filing made the wrong way can close doors.</li>"
+   "<li>Never give false information to any government agency.</li>"
+   "<li>File your taxes and keep copies.</li>"
+   "<li>If you move, keep a record of every address and the dates.</li></ul>"),
+  ("What if something changes before I am ready?",
+   "<p>Contact us right away if you receive any letter from USCIS, ICE or an immigration court, if you are arrested, if your status or card is about "
+   "to expire, or if you plan to travel abroad. Those cannot wait 60 days.</p>"),
+]
+
+def before_you_book(book):
+    items = "".join(f'<details><summary>{q}{PLUS.format(s=22, w=2.2)}{MINUS.format(s=22, w=2.2)}</summary><div>{a}</div></details>' for q, a in BEFORE_FAQ)
+    return f'''<section class="sec112 c-before"><div class="wrap g2 faqgrid">
+<div class="stack gap18 c-before-l"><p class="eyebrow">Before you book</p>
+<h2 class="display h-l h50">Ready to start <em>within 60 days?</em></h2>
+<p class="lede">Book a time above, and we review your case with you. Have a court date, a deadline on a government letter, or a family member in detention? Do not wait: call us today at <a href="tel:+16099248500">(609) 924-8500</a>.</p>
+<p class="body">Still planning? The answers here will help, and when you are ready, we will be here.</p>
+<div class="btn-row"><a class="btn btn-gold" href="{book}">Book a free consultation</a><a class="btn btn-line" href="tel:+16099248500">Call (609) 924-8500</a></div></div>
+<div class="faq">{items}</div>
+</div></section>'''
+
 def build_contact(slug):
     p = Page(slug)
     out = [crumb([("Home", "/"), ("Contact", None)])]
@@ -504,6 +560,7 @@ def build_contact(slug):
 </div></div>
 <div class="c-book" id="book"><div class="c-book-h"><h2 class="display">Book your free consultation</h2><span><img src="{IMG}zachary.webp" alt="" width="942" height="1008">With attorney Zachary Gold</span></div>{calendly(p)}</div>
 </div></section>''')
+    out.append(before_you_book("#book"))
     offs = "".join(f'<div><h3 class="serif">{n}</h3><p>{a1}<br>{a2}</p><p><a class="tel" href="tel:{t}">{tn}</a><a href="{m}" target="_blank" rel="noopener">Directions</a></p></div>' for n, a1, a2, t, tn, m in OFFICES)
     out.append(f'''<section class="c-map"><div class="wrap">{map_box("ewing", "c-map-box")}
 <div class="stack gap14"><p class="eyebrow">Our offices</p><h2 class="display h-l" style="font-size:44px;line-height:1.08">Four offices, one free consultation</h2></div>

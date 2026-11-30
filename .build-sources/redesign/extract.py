@@ -9,10 +9,8 @@ BASE_REF = os.environ.get("CG_BASE_REF", "master")
 # Copy changes for the redesign that are not on master yet: slug -> [(old, new, times old must appear)].
 # The build stops if a text is not found the expected number of times (master changed), so nothing is skipped quietly.
 EDITS = {
-  # Nov 24 call, Danilo's list 1 items 8 and 9: the "Ways to pay" row and the FAQ answer; the medical exam leaves the no-fee row
+  # Nov 24 call, Danilo's list 1 item 9: the medical exam leaves the no-fee row (item 8, Ways to pay, is on master since Zach's FAQ of Nov 30)
   "immigration-lawyer-cost": [
-    ("We accept credit cards, and when money is tight we try to set up a payment plan.",
-     "We accept all major credit cards and offer payment plans through Affirm, subject to approval.", 2),
     ('<span class="cg-kv-k">Affidavit of support (Form I-864) and medical exam form (Form I-693)</span>',
      '<span class="cg-kv-k">Affidavit of support (Form I-864)</span>', 1)],
   # item 6: a line before each "cases we handle" list
