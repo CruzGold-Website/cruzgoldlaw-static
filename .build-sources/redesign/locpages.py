@@ -502,6 +502,10 @@ BEFORE_FAQ = [
   ("Can I just ask a quick question by phone or email?",
    "<p>We do not give case advice outside a consultation. One detail, like an old arrest, a past visa application, or how you entered the country, "
    "can change the answer completely. A quick answer without your full history could hurt you.</p>"),
+  ("I saw advice about my situation on Reddit or TikTok. Can I rely on it?",
+   "<p>Be careful. Most people posting immigration advice there are not attorneys. What worked in one person's case can mislead you "
+   "about yours, and online advice often makes a very simple case look complicated. Professionals exist for a reason, and our reputation "
+   "speaks for itself: read what our clients say in our <a href=\"https://www.google.com/maps?cid=2806749106084288155\" target=\"_blank\" rel=\"noopener\">Google reviews</a>.</p>"),
   ("Where are you located? Do I need to live nearby?",
    "<p>Our main office is at 830 Bear Tavern Road, Suite 108, in Ewing, New Jersey, and we also have offices in Hackensack, Philadelphia and Houston. "
    "Immigration law is federal, so we also represent clients in other states and abroad. Most of the work can be done by phone, video and secure document upload.</p>"),
