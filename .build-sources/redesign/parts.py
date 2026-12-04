@@ -158,6 +158,7 @@ def footer(pad_cls="", book="#book"):
 <div class="foot-bot">
 <span>© 2026 Cruz Gold &amp; Associates<span class="foot-hide-ph">. All rights reserved.</span><span class="foot-ph"> ·</span> <a href="/privacy-policy/">Privacy policy</a></span>
 <span class="foot-hide-ph">Results may vary depending on your particular facts and legal circumstances.</span>
+<span class="foot-credit">Law Firm Marketing by <a href="https://threestripesdigital.com/" target="_blank" rel="noopener">Three Stripes Digital</a></span>
 </div>
 </div>
 </footer>
