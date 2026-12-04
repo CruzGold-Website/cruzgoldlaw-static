@@ -604,3 +604,5 @@
 h1.e-num,p.e-h{margin:0}
 /* Calendly two-column layout reports ~690px, which leaves its own left panel scrolling; 800px clears it (phones and tablets are already taller) */
 @media (min-width:701px){.calendly-inline-widget,.calendly-inline-widget iframe{min-height:800px}}
+.l-rev:has(+ .prose-sec){padding-bottom:72px}
+.l-rev + .prose-sec{padding-top:0}
