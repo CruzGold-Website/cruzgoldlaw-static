@@ -16,7 +16,7 @@
 .cgq-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cgq .cgq-opt{-webkit-appearance:none;appearance:none;display:flex;flex-direction:column;width:100%;min-height:0;margin:0;padding:0;overflow:hidden;border:1.5px solid #e3d9c8;border-radius:12px;background:#fff;color:#0c152c;font:800 15.5px/1.25 Mulish,"Mulish Fallback",system-ui,sans-serif;letter-spacing:.005em;text-align:center;text-transform:none;text-decoration:none;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
 .cgq .cgq-opt:hover{border-color:#bf992d;background:#fff;color:#0c152c;box-shadow:0 16px 28px -18px rgba(12,21,44,.55);transform:translateY(-2px)}
-.cgq .cgq-opt:focus-visible,.cgq .cgq-link:focus-visible,.cgq .cgq-resume:focus-visible{outline:3px solid #bf992d;outline-offset:2px}
+.cgq .cgq-opt:focus-visible,.cgq .cgq-link:focus-visible{outline:3px solid #bf992d;outline-offset:2px}
 .cgq .cgq-opt[aria-pressed="true"]{border-color:#bf992d;box-shadow:inset 0 0 0 1.5px #bf992d}
 .cgq-opt img,.cgq-ico{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#e9e3d6;border-radius:0}
 .cgq-ico{display:flex;align-items:center;justify-content:center;aspect-ratio:16/8;background:#15274f;color:#d9b65a}
@@ -28,8 +28,6 @@
 .cgq .cgq-with img{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 20%}
 .cgq .cgq-link{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:6px 0;min-height:0;font:800 14px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;color:#15274f;text-decoration:underline;text-underline-offset:3px;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}
 .cgq .cgq-link:hover{color:#0c152c;background:none}
-.cgq .cgq-resume{display:block;margin:0 0 16px;padding:12px 16px;border-radius:10px;background:#15274f;color:#fff;font:800 15px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;text-align:center;text-decoration:none}
-.cgq .cgq-resume:hover{background:#0c152c;color:#fff}
 
 /* "As seen in" strip under the answers. */
 .cgq-press{margin-top:16px;padding-top:14px;border-top:1px solid #f0e9dc}

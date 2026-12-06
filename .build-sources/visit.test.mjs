@@ -191,7 +191,8 @@ test('pages that name a place also say the firm serves clients worldwide', () =>
   const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(home.includes('across the globe'));
   const houston = readFileSync(new URL('../immigration-lawyer-houston/index.html', import.meta.url), 'utf8');
-  assert.ok(houston.includes('class="cg-reach">Based in Houston, serving clients across the U.S. and worldwide.'));
+  assert.ok(houston.includes('for clients in Houston, across the U.S. and worldwide, in English or Spanish.'));
+  assert.equal(houston.includes('cg-reach'), false, 'the wording is part of the hero paragraph, not a line of its own');
   assert.ok(/foot-about">[^<]*worldwide/.test(home));
 });
 

@@ -722,18 +722,9 @@
     var cards = document.querySelectorAll('[data-cgq-entry]');
     if (!cards.length) return;
     injectQuizCss();
-    var done = quizDone();
     for (var i = 0; i < cards.length; i++) {
       (function (card) {
         card.addEventListener('click', function (e) { onEntryClick(card, e); });
-        if (done) {
-          // Answered within the last day: one tap back to the calendar.
-          var resume = document.createElement('a');
-          resume.className = 'cgq-resume';
-          resume.href = FUNNEL_PATH;
-          resume.textContent = 'You already answered these. Pick your time →';
-          card.insertBefore(resume, card.firstChild);
-        }
       })(cards[i]);
     }
     if (!('IntersectionObserver' in window)) return;
