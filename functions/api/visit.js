@@ -27,7 +27,7 @@ const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pingdom|uptim
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'dclid', 'gclsrc', 'fbclid', 'msclkid'];
 const EVENT_KINDS = ['call_click', 'email_click'];
-const REASONS = ['widget_focus', 'time_selected', 'booked', 'scheduler_link', 'quiz_complete'];
+const REASONS = ['widget_focus', 'time_selected', 'booked', 'scheduler_link', 'quiz_complete', 'quiz_later'];
 const NAV_TYPES = ['navigate', 'reload', 'back_forward', 'prerender'];
 const PAGE_SOURCES =['website', 'ewing', 'houston', 'philadelphia', 'hackensack'];
 const OFFICE_SOURCES = ['ewing', 'houston', 'philadelphia', 'hackensack'];
@@ -41,7 +41,7 @@ export const QUIZ_ANSWERS = {
   caseType: ['Family or marriage visa', 'Work visa', 'Green card or citizenship', 'Something else'],
   applicant: ['Me', 'My spouse or fiancé(e)', 'Another family member', 'An employee or my business'],
   country: ['Inside the United States', 'Outside the United States'],
-  hireTimeline: ['As soon as possible', 'Within 30 days', 'In 1 to 3 months', 'Just researching for now'],
+  hireTimeline: ['As soon as possible', 'Within 30 days', 'Within 60 days', 'More than 60 days from now'],
 };
 
 function text(value, max) {

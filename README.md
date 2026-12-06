@@ -124,7 +124,10 @@ CRM can show the marketing channel and page trail behind each booking.
   booking section (in place of the calendar). An answer links to `/free-consultation/` (noindex), the one page that
   still holds the calendar: the script asks the other three questions there and then shows it. The booking is
   credited to the page where question 1 was answered (`bookingPage`, and that page's source tag as `utm_source`),
-  as when the calendar sat on that page. A finished quiz is remembered for 24 hours. The answers ride on the visit
+  as when the calendar sat on that page. A finished quiz is remembered for 24 hours. A visitor who answers the last question
+  "More than 60 days from now" gets `/free-consultation/later/` (thanks, free guides, come back within 60 days, a
+  link back to change the answer) instead of the calendar; their answers still go to the CRM (`reason: quiz_later`)
+  and GA4 gets `quiz_disqualified`. The answers ride on the visit
   record (`answers`) and show on the CRM lead and in Slack. The questions, photos and logos live in `QUIZ` and
   `PRESS` in `js/calendly-init.v2.js`; the collector keeps the same answer list in `QUIZ_ANSWERS`. After changing
   question 1, run `node .build-sources/quiz-embed.mjs` to rewrite the cards on the pages (`npm test` fails when

@@ -171,6 +171,20 @@ test('quiz answers reach the CRM where it reads funnel answers', () => {
   assert.equal(session.data.funnelType, 'website');
 });
 
+test('a visitor more than 60 days out is recorded, with their answers, without a booking', () => {
+  const session = buildSession(record({ reason: 'quiz_later', answers: { ...ANSWERS, hireTimeline: 'More than 60 days from now' } }), CONTEXT);
+  assert.equal(session.data.visit.reason, 'quiz_later');
+  assert.equal(session.data.answers.hireTimeline, 'More than 60 days from now');
+  // The page script sends that answer to the "come back later" page, which has no calendar.
+  const script = readFileSync(new URL('../js/calendly-init.v2.js', import.meta.url), 'utf8');
+  assert.ok(script.includes("var LATER_ANSWER = 'More than 60 days from now';"));
+  assert.ok(QUIZ_ANSWERS.hireTimeline.includes('More than 60 days from now'));
+  const later = readFileSync(new URL('../free-consultation/later/index.html', import.meta.url), 'utf8');
+  assert.ok(later.includes('noindex'));
+  assert.equal(later.includes('calendly-inline-widget'), false);
+  assert.ok(later.includes('href="/free-consultation/"'), 'a way back to change the answer');
+});
+
 test('only answers the site offers are kept', () => {
   const session = buildSession(record({
     answers: { caseType: 'Work visa', applicant: '<script>alert(1)</script>', country: 42, extra: 'Me', hireTimeline: 'Tomorrow' },

@@ -95,7 +95,7 @@
       options: ['Inside the United States', 'Outside the United States'],
       images: ['/images/quiz/inside-us.webp', '/images/quiz/outside-us.webp'] },
     { key: 'hireTimeline', q: 'How soon do you want to get started?',
-      options: ['As soon as possible', 'Within 30 days', 'In 1 to 3 months', 'Just researching for now'],
+      options: ['As soon as possible', 'Within 30 days', 'Within 60 days', 'More than 60 days from now'],
       icons: ['bolt', 'month', 'months', 'search'] }
   ];
   // Bar width per question, then the calendar. Starts above zero on purpose.
@@ -120,6 +120,10 @@
   // an answer there carries the visitor to this page for the other questions
   // and the calendar. The card markup is written by .build-sources/quiz-embed.mjs.
   var FUNNEL_PATH = '/free-consultation/';
+  // Consultations are for people ready to start within 60 days. This answer to the last
+  // question shows the "come back later" page instead of the calendar.
+  var LATER_ANSWER = 'More than 60 days from now';
+  var LATER_PATH = '/free-consultation/later/';
   var PAGE_SOURCES = ['website', 'ewing', 'hackensack', 'houston', 'philadelphia'];
 
   var visit = null;
@@ -575,6 +579,16 @@
       renderStep(embed, embed.step + 1, true);
       return;
     }
+    if (value === LATER_ANSWER) {
+      // Not booking yet: record the answers for the CRM, then show the "come back later" page.
+      state.later = new Date().toISOString();
+      saveVisit();
+      track('quiz_disqualified', { reason: 'timeline', case_type: state.a.caseType, applicant: state.a.applicant, location: state.a.country });
+      sendVisit('quiz_later');
+      window.location.assign(LATER_PATH);
+      return;
+    }
+    state.later = null;
     state.done = new Date().toISOString();
     saveVisit();
     track('quiz_complete', {

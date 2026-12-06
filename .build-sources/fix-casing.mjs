@@ -27,7 +27,7 @@ const SMALL = new Set(['a', 'an', 'the', 'and', 'or', 'but', 'nor', 'of', 'to', 
 
 function capWord(word) {
   // Already has a capital after the first letter, or a digit: an acronym or a form number.
-  if (/\d/.test(word) || /[A-Za-zÀ-ÿ].*[A-Z]/.test(word)) return word;
+  if (/\d/.test(word) || /[A-Za-zÀ-ÿ].*[A-Z]/.test(word) || /[a-z]\.[a-z]/i.test(word)) return word;
   return word.split('-').map((part) => part.replace(/[A-Za-zÀ-ÿ]/, (c) => c.toUpperCase())).join('-');
 }
 
