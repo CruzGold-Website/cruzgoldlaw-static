@@ -27,9 +27,22 @@ const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pingdom|uptim
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'dclid', 'gclsrc', 'fbclid', 'msclkid'];
 const EVENT_KINDS = ['call_click', 'email_click'];
-const REASONS = ['widget_focus', 'time_selected', 'booked', 'scheduler_link'];
+const REASONS = ['widget_focus', 'time_selected', 'booked', 'scheduler_link', 'quiz_complete'];
 const NAV_TYPES = ['navigate', 'reload', 'back_forward', 'prerender'];
 const PAGE_SOURCES =['website', 'ewing', 'houston', 'philadelphia', 'hackensack'];
+const OFFICE_SOURCES = ['ewing', 'houston', 'philadelphia', 'hackensack'];
+
+/**
+ * The booking quiz: field name → the answers the site offers. Must match QUIZ
+ * in js/calendly-init.v2.js (a test compares the two). Anything else a browser
+ * sends is dropped, so free text can never reach the CRM through this field.
+ */
+export const QUIZ_ANSWERS = {
+  caseType: ['Family or marriage visa', 'Work visa', 'Green card or citizenship', 'Something else'],
+  applicant: ['Me', 'My spouse or fiancé(e)', 'Another family member', 'An employee or my business'],
+  country: ['Inside the United States', 'Outside the United States'],
+  hireTimeline: ['As soon as possible', 'Within 30 days', 'In 1 to 3 months', 'Just researching for now'],
+};
 
 function text(value, max) {
   if (typeof value !== 'string') return null;
@@ -73,6 +86,28 @@ function touch(raw, origin) {
     navType: NAV_TYPES.includes(raw.nav) ? raw.nav : null,
     historyLength: Number.isInteger(raw.hist) && raw.hist > 0 && raw.hist < 100 ? raw.hist : null,
   };
+}
+
+/** The quiz answers that are ones the site offers. Null when there are none. */
+function quizAnswers(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {};
+  for (const [key, options] of Object.entries(QUIZ_ANSWERS)) {
+    if (options.includes(raw[key])) out[key] = raw[key];
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * The office that stays with the visitor: named in the link they arrived on
+ * (`via: utm`) or the first office page they viewed (`via: page`). The CRM
+ * checks the claim against the rest of the record before using it.
+ */
+function officeClaim(raw) {
+  if (!raw || typeof raw !== 'object' || !OFFICE_SOURCES.includes(raw.s)) return null;
+  if (raw.via === 'utm') return { source: raw.s, via: 'utm', page: null };
+  const page = sitePath(raw.p);
+  return raw.via === 'page' && page ? { source: raw.s, via: 'page', page: page.slice(0, 200) } : null;
 }
 
 /** City-level location from Cloudflare. Coordinates are rounded to ~1 km. */
@@ -119,16 +154,20 @@ export function buildSession(body, { origin, cf, userAgent }) {
     }));
   const views = Number.isInteger(body.views) && body.views > 0 ? Math.min(body.views, 10000) : pages.length;
 
+  const answers = quizAnswers(body.answers);
+
   return {
     sessionId: body.sessionId,
     data: {
       funnelType: 'website',
+      ...(answers ? { answers } : {}),
       attribution: { ...first, userAgent: text(userAgent, 300) },
       visit: {
         firstSeenAt: first.capturedAt,
         lastTouch: touch(body.last, origin),
         bookingPage: sitePath(body.bookingPage),
         pageSource: PAGE_SOURCES.includes(body.pageSource) ? body.pageSource : null,
+        office: officeClaim(body.office),
         reason: REASONS.includes(body.reason) ? body.reason : null,
         pageViews: views,
         pages,

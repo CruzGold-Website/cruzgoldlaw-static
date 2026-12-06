@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSession, geoFromCf, isSameSite, onRequestPost } from '../functions/api/visit.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { buildSession, geoFromCf, isSameSite, onRequestPost, QUIZ_ANSWERS } from '../functions/api/visit.js';
 
 const ID = 'web_3f2b8c1e-9a4d-4e7f-8b21-0c5d6e7f8a9b';
 const ORIGIN = 'https://cruzgoldlaw.com';
@@ -150,4 +151,60 @@ test('handler answers 204 and forwards nothing when the CRM settings are missing
   const response = await onRequestPost({ request: request(record()), env: {}, waitUntil: () => {} });
   assert.equal(response.status, 204);
   assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+// ── Booking quiz and the office that stays with the visitor ─────────────────
+
+const CONTEXT = { origin: ORIGIN, cf: CF, userAgent: UA };
+const ANSWERS = {
+  caseType: 'Family or marriage visa',
+  applicant: 'My spouse or fiancé(e)',
+  country: 'Outside the United States',
+  hireTimeline: 'Within 30 days',
+};
+
+test('quiz answers reach the CRM where it reads funnel answers', () => {
+  const session = buildSession(record({ reason: 'quiz_complete', answers: ANSWERS }), CONTEXT);
+  assert.deepEqual(session.data.answers, ANSWERS);
+  assert.equal(session.data.visit.reason, 'quiz_complete');
+  assert.equal(session.data.funnelType, 'website');
+});
+
+test('only answers the site offers are kept', () => {
+  const session = buildSession(record({
+    answers: { caseType: 'Work visa', applicant: '<script>alert(1)</script>', country: 42, extra: 'Me', hireTimeline: 'Tomorrow' },
+  }), CONTEXT);
+  assert.deepEqual(session.data.answers, { caseType: 'Work visa' });
+  assert.equal('answers' in buildSession(record(), CONTEXT).data, false);
+  assert.equal('answers' in buildSession(record({ answers: { caseType: 'nope' } }), CONTEXT).data, false);
+  assert.equal('answers' in buildSession(record({ answers: 'Work visa' }), CONTEXT).data, false);
+});
+
+test('the quiz in the page script offers exactly the answers the collector accepts', () => {
+  const script = readFileSync(new URL('../js/calendly-init.v2.js', import.meta.url), 'utf8');
+  const literal = script.match(/var QUIZ = (\[[\s\S]*?\n {2}\]);/);
+  assert.ok(literal, 'QUIZ list not found in js/calendly-init.v2.js');
+  const quiz = new Function('return ' + literal[1])();
+  assert.deepEqual(Object.fromEntries(quiz.map((step) => [step.key, step.options])), QUIZ_ANSWERS);
+  for (const step of quiz) {
+    if (step.images) assert.equal(step.images.length, step.options.length);
+    for (const image of step.images || []) {
+      assert.ok(existsSync(new URL('..' + image, import.meta.url)), image + ' is missing');
+    }
+  }
+});
+
+test('office claim: a tagged arrival or an office page, nothing else', () => {
+  const office = (value) => buildSession(record({ office: value }), CONTEXT).data.visit.office;
+  assert.deepEqual(office({ s: 'hackensack', via: 'utm' }), { source: 'hackensack', via: 'utm', page: null });
+  assert.deepEqual(office({ s: 'houston', via: 'page', p: '/immigration-lawyer-houston/' }),
+    { source: 'houston', via: 'page', page: '/immigration-lawyer-houston/' });
+  assert.equal(office({ s: 'houston', via: 'page', p: 'https://evil.example/' }), null);
+  assert.equal(office({ s: 'houston', via: 'page' }), null);
+  assert.equal(office({ s: 'website', via: 'utm' }), null);
+  assert.equal(office({ s: 'dallas', via: 'utm' }), null);
+  assert.equal(office({ s: 'houston', via: 'guess' }), null);
+  assert.equal(office('houston'), null);
+  assert.equal(office(null), null);
+  assert.equal(buildSession(record(), CONTEXT).data.visit.office, null);
 });

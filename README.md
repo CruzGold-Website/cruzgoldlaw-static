@@ -118,6 +118,17 @@ CRM can show the marketing channel and page trail behind each booking.
 - **When they use the booking widget.** The record is POSTed to `/api/visit` (a click inside the widget, a time
   picked, and again when the booking completes). The visit id is also added to every Calendly embed URL as
   `salesforce_uuid`, which Calendly echoes in its booking webhook; that id is how the CRM joins visit to lead.
+- **Booking quiz (since 2026-12-06).** The same script draws four one-tap questions in place of every booking
+  calendar: kind of case, who it is for, inside or outside the U.S., and how soon. The calendar appears after the
+  last answer; a finished quiz is remembered for 24 hours. The answers ride on the visit record (`answers`) and show
+  on the CRM lead and in Slack. The questions live in `QUIZ` in `js/calendly-init.v2.js`, and the collector keeps the
+  same list in `QUIZ_ANSWERS` (`npm test` fails when the two differ). GA4 gets `funnel_view`, `quiz_start`,
+  `funnel_answer`, `quiz_complete` and `booking_opened`, each with `funnel: organic_quiz`. The two ad landing pages
+  (`*-lp`), which load Calendly's script themselves, have no quiz; `data-quiz="off"` on an embed switches it off there.
+- **Office that stays with the visitor.** A visitor who arrives on a link tagged `utm_source=ewing|hackensack|houston|philadelphia`
+  (the Google Business Profile links), or who views the Houston, Philadelphia or Hackensack page, books under that
+  office on whatever page they book: the embed's `utm_source` is replaced and the record carries `office`
+  (`{ s, via: utm|page, p }`), which the CRM checks before using. The first office wins for the 30 days.
 - **`functions/api/visit.js`** (Cloudflare Pages Function) accepts same-site requests only, validates the record,
   adds city-level location from Cloudflare (`request.cf`; no IP address is read or stored) and forwards it to the
   CRM's `/api/funnel-sessions`.
