@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSession, geoFromCf, isSameSite, onRequestPost } from '../functions/api/visit.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { buildSession, geoFromCf, isSameSite, onRequestPost, QUIZ_ANSWERS } from '../functions/api/visit.js';
 
 const ID = 'web_3f2b8c1e-9a4d-4e7f-8b21-0c5d6e7f8a9b';
 const ORIGIN = 'https://cruzgoldlaw.com';
@@ -150,4 +152,135 @@ test('handler answers 204 and forwards nothing when the CRM settings are missing
   const response = await onRequestPost({ request: request(record()), env: {}, waitUntil: () => {} });
   assert.equal(response.status, 204);
   assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+// ── Booking quiz and the office that stays with the visitor ─────────────────
+
+const CONTEXT = { origin: ORIGIN, cf: CF, userAgent: UA };
+const ANSWERS = {
+  caseType: 'Family or marriage visa',
+  applicant: 'My spouse or fiancé(e)',
+  country: 'Outside the United States',
+  hireTimeline: 'Within 30 days',
+};
+
+test('quiz answers reach the CRM where it reads funnel answers', () => {
+  const session = buildSession(record({ reason: 'quiz_complete', answers: ANSWERS }), CONTEXT);
+  assert.deepEqual(session.data.answers, ANSWERS);
+  assert.equal(session.data.visit.reason, 'quiz_complete');
+  assert.equal(session.data.funnelType, 'website');
+});
+
+test('a visitor more than 60 days out is recorded, with their answers, without a booking', () => {
+  const session = buildSession(record({ reason: 'quiz_later', answers: { ...ANSWERS, hireTimeline: 'More than 60 days from now' } }), CONTEXT);
+  assert.equal(session.data.visit.reason, 'quiz_later');
+  assert.equal(session.data.answers.hireTimeline, 'More than 60 days from now');
+  // The page script sends that answer to the "come back later" page, which has no calendar.
+  const script = readFileSync(new URL('../js/calendly-init.v2.js', import.meta.url), 'utf8');
+  assert.ok(script.includes("var LATER_ANSWER = 'More than 60 days from now';"));
+  assert.ok(QUIZ_ANSWERS.hireTimeline.includes('More than 60 days from now'));
+  const later = readFileSync(new URL('../free-consultation/later/index.html', import.meta.url), 'utf8');
+  assert.ok(later.includes('noindex'));
+  assert.equal(later.includes('calendly-inline-widget'), false);
+  assert.ok(later.includes('href="/free-consultation/"'), 'a way back to change the answer');
+});
+
+test('pages that name a place also say the firm serves clients worldwide', () => {
+  const run = spawnSync(process.execPath, ['.build-sources/reach-line.mjs', '--check'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout);
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(home.includes('across the globe'));
+  const houston = readFileSync(new URL('../immigration-lawyer-houston/index.html', import.meta.url), 'utf8');
+  assert.ok(houston.includes('for clients in Houston, across the U.S. and worldwide, in English or Spanish.'));
+  assert.equal(houston.includes('cg-reach'), false, 'the wording is part of the hero paragraph, not a line of its own');
+  assert.ok(/foot-about">[^<]*worldwide/.test(home));
+});
+
+test('only answers the site offers are kept', () => {
+  const session = buildSession(record({
+    answers: { caseType: 'Work visa', applicant: '<script>alert(1)</script>', country: 42, extra: 'Me', hireTimeline: 'Tomorrow' },
+  }), CONTEXT);
+  assert.deepEqual(session.data.answers, { caseType: 'Work visa' });
+  assert.equal('answers' in buildSession(record(), CONTEXT).data, false);
+  assert.equal('answers' in buildSession(record({ answers: { caseType: 'nope' } }), CONTEXT).data, false);
+  assert.equal('answers' in buildSession(record({ answers: 'Work visa' }), CONTEXT).data, false);
+});
+
+test('the quiz in the page script offers exactly the answers the collector accepts', () => {
+  const script = readFileSync(new URL('../js/calendly-init.v2.js', import.meta.url), 'utf8');
+  const literal = script.match(/var QUIZ = (\[[\s\S]*?\n {2}\]);/);
+  assert.ok(literal, 'QUIZ list not found in js/calendly-init.v2.js');
+  const quiz = new Function('return ' + literal[1])();
+  assert.deepEqual(Object.fromEntries(quiz.map((step) => [step.key, step.options])), QUIZ_ANSWERS);
+  for (const step of quiz) {
+    // Every answer is a tile with a photo or an icon.
+    assert.equal((step.images || step.icons || []).length, step.options.length, step.key + ' tiles');
+    for (const image of step.images || []) {
+      assert.ok(existsSync(new URL('..' + image, import.meta.url)), image + ' is missing');
+    }
+    for (const icon of step.icons || []) assert.ok(script.includes('\n    ' + icon + ": '<"), icon + ' icon is missing');
+  }
+  const press = new Function('return ' + script.match(/var PRESS = (\[[\s\S]*?\n {2}\]);/)[1])();
+  for (const [, file] of press) {
+    assert.ok(existsSync(new URL('../images/quiz/logos/' + file, import.meta.url)), file + ' is missing');
+  }
+});
+
+test('question 1 on the pages matches the script, and the quiz page holds the calendar', () => {
+  // The cards are written by quiz-embed.mjs; --check fails when a page is out of date.
+  const result = spawnSync(process.execPath, ['.build-sources/quiz-embed.mjs', '--check'],
+    { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal((home.match(/data-cgq-entry/g) || []).length, 2, 'home: hero card and booking-section card');
+  assert.ok(home.includes('data-place="hero" data-source="website"'));
+  assert.ok(home.includes('href="/free-consultation/?a=0" data-option="0"'));
+  assert.ok(home.includes('/css/cg-quiz.css'));
+  assert.equal(home.includes('calendly-inline-widget'), false, 'home no longer embeds the calendar');
+  // The card says what the visitor is booking and with whom.
+  assert.ok(home.includes('<p class="cgq-eye">Free Immigration Consultation</p>'));
+  assert.ok(home.includes('Your consultation is with attorney Zachary Gold.'));
+  assert.equal(home.includes('quick questions, then pick a time'), false);
+
+  // A city page's cards carry the city's source tag, which the quiz page books under.
+  const houston = readFileSync(new URL('../immigration-lawyer-houston/index.html', import.meta.url), 'utf8');
+  assert.equal((houston.match(/data-cgq-entry data-place="[a-z]+" data-source="houston"/g) || []).length, 2);
+  assert.ok(houston.includes('class="l-office"'), 'the office card stays in the hero');
+
+  const funnel = readFileSync(new URL('../free-consultation/index.html', import.meta.url), 'utf8');
+  assert.ok(funnel.includes('class="calendly-inline-widget"'));
+  assert.ok(funnel.includes('noindex'));
+  assert.equal(funnel.includes('data-cgq-entry'), false);
+});
+
+test('labels follow the casing style: "Free Consultation", Title Case buttons, menu and footer links', async () => {
+  const result = spawnSync(process.execPath, ['.build-sources/fix-casing.mjs', '--check'],
+    { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+
+  const { titleCase } = await import('./fix-casing.mjs');
+  assert.equal(titleCase('Book a free consultation'), 'Book a Free Consultation');
+  assert.equal(titleCase('Family-based immigration'), 'Family-Based Immigration');
+  assert.equal(titleCase('K-1 fiancé(e) visa'), 'K-1 Fiancé(e) Visa');
+  assert.equal(titleCase('EB-1A, EB-1B and EB-1C'), 'EB-1A, EB-1B and EB-1C');
+  assert.equal(titleCase('TN (Canada and Mexico)'), 'TN (Canada and Mexico)');
+  assert.equal(titleCase('Read them on Google'), 'Read Them on Google');
+  assert.equal(titleCase('(609) 924-8500'), '(609) 924-8500');
+  assert.equal(titleCase('info@cruzgoldlaw.com'), 'info@cruzgoldlaw.com');
+});
+
+test('office claim: a tagged arrival or an office page, nothing else', () => {
+  const office = (value) => buildSession(record({ office: value }), CONTEXT).data.visit.office;
+  assert.deepEqual(office({ s: 'hackensack', via: 'utm' }), { source: 'hackensack', via: 'utm', page: null });
+  assert.deepEqual(office({ s: 'houston', via: 'page', p: '/immigration-lawyer-houston/' }),
+    { source: 'houston', via: 'page', page: '/immigration-lawyer-houston/' });
+  assert.equal(office({ s: 'houston', via: 'page', p: 'https://evil.example/' }), null);
+  assert.equal(office({ s: 'houston', via: 'page' }), null);
+  assert.equal(office({ s: 'website', via: 'utm' }), null);
+  assert.equal(office({ s: 'dallas', via: 'utm' }), null);
+  assert.equal(office({ s: 'houston', via: 'guess' }), null);
+  assert.equal(office('houston'), null);
+  assert.equal(office(null), null);
+  assert.equal(buildSession(record(), CONTEXT).data.visit.office, null);
 });

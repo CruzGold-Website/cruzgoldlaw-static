@@ -118,6 +118,30 @@ CRM can show the marketing channel and page trail behind each booking.
 - **When they use the booking widget.** The record is POSTed to `/api/visit` (a click inside the widget, a time
   picked, and again when the booking completes). The visit id is also added to every Calendly embed URL as
   `salesforce_uuid`, which Calendly echoes in its booking webhook; that id is how the CRM joins visit to lead.
+- **Booking quiz (since 2026-12-06).** Four one-tap questions come before the booking calendar: kind of case, who it
+  is for, inside or outside the U.S., and how soon. Each answer is a picture tile, with an "as seen in" logo strip
+  under them. Question 1 is a static card on every page, in the hero (in place of the hero photo) and in each
+  booking section (in place of the calendar). An answer links to `/free-consultation/` (noindex), the one page that
+  still holds the calendar: the script asks the other three questions there and then shows it. The booking is
+  credited to the page where question 1 was answered (`bookingPage`, and that page's source tag as `utm_source`),
+  as when the calendar sat on that page. A finished quiz is remembered for 24 hours. A visitor who answers the last question
+  "More than 60 days from now" gets `/free-consultation/later/` (thanks, free guides, come back within 60 days, a
+  link back to change the answer) instead of the calendar; their answers still go to the CRM (`reason: quiz_later`)
+  and GA4 gets `quiz_disqualified`. The answers ride on the visit
+  record (`answers`) and show on the CRM lead and in Slack. The questions, photos and logos live in `QUIZ` and
+  `PRESS` in `js/calendly-init.v2.js`; the collector keeps the same answer list in `QUIZ_ANSWERS`. After changing
+  question 1, run `node .build-sources/quiz-embed.mjs` to rewrite the cards on the pages (`npm test` fails when
+  the lists differ or a page is out of date). Styles are in `css/cg-quiz.css`. GA4 gets `funnel_view`,
+  `quiz_start`, `funnel_answer`, `quiz_complete` and `booking_opened`, each with `funnel: organic_quiz` (the first
+  three also carry `placement: hero|section` on question 1). The two ad landing pages (`*-lp`), which load
+  Calendly's script themselves, keep their calendars and have no quiz; `data-quiz="off"` on an embed keeps it too.
+- **Casing style.** `Free Consultation` is capitalised wherever it appears, and buttons, menu links and footer links are
+  in Title Case; headings and body text stay in sentence case. After adding a page or a button run
+  `node .build-sources/fix-casing.mjs` (`npm test` fails when a page is out of style).
+- **Office that stays with the visitor.** A visitor who arrives on a link tagged `utm_source=ewing|hackensack|houston|philadelphia`
+  (the Google Business Profile links), or who views the Houston, Philadelphia or Hackensack page, books under that
+  office on whatever page they book: the embed's `utm_source` is replaced and the record carries `office`
+  (`{ s, via: utm|page, p }`), which the CRM checks before using. The first office wins for the 30 days.
 - **`functions/api/visit.js`** (Cloudflare Pages Function) accepts same-site requests only, validates the record,
   adds city-level location from Cloudflare (`request.cf`; no IP address is read or stored) and forwards it to the
   CRM's `/api/funnel-sessions`.
