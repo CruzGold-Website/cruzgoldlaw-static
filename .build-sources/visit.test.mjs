@@ -185,6 +185,16 @@ test('a visitor more than 60 days out is recorded, with their answers, without a
   assert.ok(later.includes('href="/free-consultation/"'), 'a way back to change the answer');
 });
 
+test('pages that name a place also say the firm serves clients worldwide', () => {
+  const run = spawnSync(process.execPath, ['.build-sources/reach-line.mjs', '--check'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout);
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(home.includes('across the globe'));
+  const houston = readFileSync(new URL('../immigration-lawyer-houston/index.html', import.meta.url), 'utf8');
+  assert.ok(houston.includes('class="cg-reach">Based in Houston, serving clients across the U.S. and worldwide.'));
+  assert.ok(/foot-about">[^<]*worldwide/.test(home));
+});
+
 test('only answers the site offers are kept', () => {
   const session = buildSession(record({
     answers: { caseType: 'Work visa', applicant: '<script>alert(1)</script>', country: 42, extra: 'Me', hireTimeline: 'Tomorrow' },

@@ -229,3 +229,7 @@ html.menu-open .ubar-call{display:none}
 html.cb-on .callbar{transform:none;visibility:visible;transition:transform .25s ease}
 }
 @media (max-width:700px) and (prefers-reduced-motion:reduce){.callbar,html.cb-on .callbar{transition:none}}
+
+/* "Based in <place>, serving clients across the U.S. and worldwide": the line under a hero heading (.build-sources/reach-line.mjs). */
+.cg-reach{margin:14px 0 0;font:700 15.5px/1.5 Mulish,"Mulish Fallback",system-ui,sans-serif;color:inherit;opacity:.88}
+@media (max-width:700px){.cg-reach{font-size:14.5px;margin-top:10px}}
