@@ -361,7 +361,7 @@
     }
   }
 
-  function showFallbackFor(el) {
+  function showFallbackFor(el, quiz) {
     // Don't replace if widget.js managed to inject its iframe in the meantime.
     if (el.querySelector('iframe')) return;
     var dataUrl = el.getAttribute('data-url') || FALLBACK_BASE_URL;
@@ -369,7 +369,7 @@
       '<div style="padding:2rem;text-align:center;background:#f5f5f5;border-radius:8px;">' +
       '<h3 style="margin-top:0;">Schedule Your Free Consultation</h3>' +
       '<p>Our online scheduler is taking a moment to load. You can also reach us directly:</p>' +
-      '<p style="margin:1rem 0;"><strong>Call:</strong> <a href="' + FALLBACK_PHONE_HREF + '">' + FALLBACK_PHONE + '</a></p>' +
+      (quiz ? '' : '<p style="margin:1rem 0;"><strong>Call:</strong> <a href="' + FALLBACK_PHONE_HREF + '">' + FALLBACK_PHONE + '</a></p>') +
       '<p style="margin:1rem 0;"><strong>Email:</strong> <a href="' + FALLBACK_EMAIL_HREF + '">' + FALLBACK_EMAIL + '</a></p>' +
       '<p style="margin-top:1rem;"><a href="' + dataUrl + '" target="_blank" rel="noopener">Or open the scheduler in a new tab →</a></p>' +
       '</div>';
@@ -380,7 +380,7 @@
   function armFallback(embed) {
     if (embed.armed) return;
     embed.armed = true;
-    setTimeout(function () { showFallbackFor(embed.el); }, FALLBACK_TIMEOUT_MS);
+    setTimeout(function () { showFallbackFor(embed.el, !!embed.card); }, FALLBACK_TIMEOUT_MS);
   }
 
   // Ask for Calendly's script and stylesheet. On load, widget.js fills every
@@ -396,7 +396,33 @@
     var js = document.createElement('script');
     js.src = WIDGET_JS;
     js.async = true;
+    js.onload = function () {
+      var waiting = onCalendly;
+      onCalendly = [];
+      for (var i = 0; i < waiting.length; i++) { try { waiting[i](); } catch (e) { /* booking still works on the last answer */ } }
+    };
     document.head.appendChild(js);
+  }
+
+  // Load the calendar into an embed that is still behind the quiz, out of sight, so it is
+  // ready the moment the last answer is in. Calendly's page takes a few seconds to load;
+  // this spends those seconds while the visitor is answering instead of after.
+  var onCalendly = [];
+  function warmEmbed(embed) {
+    if (embed.warm || embed.inited || !embed.gated) return;
+    embed.warm = true;
+    function fill() {
+      var el = embed.el;
+      var calendly = window.Calendly;
+      if (!embed.gated || el.querySelector('iframe') || !calendly || typeof calendly.initInlineWidget !== 'function') return;
+      el.className = embed.elClass.replace(/(^|\s)calendly-inline-widget(?=\s|$)/, ' ') + ' cgq-warm';
+      el.setAttribute('aria-hidden', 'true');
+      el.style.display = '';
+      calendly.initInlineWidget({ url: el.getAttribute('data-url'), parentElement: el, resize: el.getAttribute('data-resize') === 'true' });
+    }
+    if (window.Calendly && typeof window.Calendly.initInlineWidget === 'function') { fill(); return; }
+    onCalendly.push(fill);
+    requestCalendly();
   }
 
   // Put the calendar into one embed that is not behind the quiz (any more).
@@ -440,8 +466,8 @@
   // ── Booking quiz ──────────────────────────────────────────────────────────
   // The quiz is drawn in place of the calendar, in the same block of the page.
   // While an embed is behind the quiz it loses the class
-  // `calendly-inline-widget`, so widget.js (fetched ahead of time, after the
-  // second answer) leaves it alone until the last answer is in.
+  // `calendly-inline-widget`, so widget.js (fetched ahead of time, see warmEmbed)
+  // leaves it alone; warmEmbed fills it out of sight until the last answer is in.
 
   // The card styles live in /css/cg-quiz.css, linked by every page that carries
   // a card. A page that somehow lacks the link gets it here.
@@ -542,6 +568,7 @@
       '<p class="cgq-last"><strong>Last step:</strong> pick a time that works for you.</p>' +
       '<button type="button" class="cgq-link" data-quiz="redo">Change my answers</button>';
     embed.el.className = embed.elClass;
+    embed.el.removeAttribute('aria-hidden');
     embed.el.style.display = '';
     stageBooking(embed, true);
     if (byUser) {
@@ -573,7 +600,6 @@
     state.a[step.key] = value;
     state.done = null;
     track('funnel_answer', { question: step.key, answer: value, step_index: embed.step + 1 });
-    if (embed.step >= 1) requestCalendly(); // two taps from the calendar: fetch it now
     if (embed.step < QUIZ.length - 1) {
       saveVisit();
       renderStep(embed, embed.step + 1, true);
@@ -754,7 +780,12 @@
       }
     }
     var started = false;
-    function start() { if (!started) { started = true; loadWhenNear(); } }
+    function start() {
+      if (started) return;
+      started = true;
+      loadWhenNear();
+      for (var w = 0; w < embeds.length; w++) if (embeds[w].card && embeds[w].gated) warmEmbed(embeds[w]);
+    }
     if (document.readyState === 'complete') { start(); return; }
     window.addEventListener('load', start);
     setTimeout(start, LOAD_EVENT_MAX_WAIT_MS); // a slow image must not hold the booking form back

@@ -64,7 +64,7 @@
 /* The quiz page (/free-consultation/). */
 .cgq-page{margin:0;background:#F8F2EB;color:#0c152c;font-family:Mulish,"Mulish Fallback",system-ui,sans-serif}
 .cgq-hdr{background:#0c152c}
-.cgq-hdr-in{max-width:1140px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.cgq-hdr-in{max-width:1140px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:center;gap:16px}
 .cgq-hdr img{display:block;height:56px;width:auto}
 .cgq-hdr a.cgq-tel{color:#fff;font-weight:800;font-size:16px;text-decoration:none;white-space:nowrap}
 .cgq-hdr a.cgq-tel span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#d9b65a}
@@ -72,7 +72,9 @@
 .cgq-intro{max-width:640px;margin:0 auto 22px;text-align:center}
 .cgq-intro h1{margin:0;font:400 40px/1.12 "Libre Caslon Display","Libre Caslon Display Fallback",Georgia,serif;color:#0c152c}
 .cgq-intro p{margin:10px 0 0;font-size:16.5px;line-height:1.55;color:#3d4250}
-.cgq-stage{max-width:640px;margin:0 auto}
+.cgq-stage{max-width:640px;margin:0 auto;position:relative}
+/* The calendar loads here, out of sight, while the visitor answers the questions. */
+.cgq-warm{position:absolute !important;left:-200vw;top:0;width:100%;height:700px;visibility:hidden;pointer-events:none}
 .cgq-stage.cgq-booking{max-width:1040px}
 .cgq-stage .calendly-inline-widget{min-width:320px;height:700px;background:#fff;border-radius:12px;overflow:hidden}
 .cgq-points{max-width:640px;margin:26px auto 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;font-size:14.5px;font-weight:700;color:#3d4250}
@@ -83,7 +85,7 @@
 .cgq-later .cgq-eye{margin:0 0 12px;font:800 12px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#866a19}
 .cgq-later h1{margin:0 0 16px;font:400 36px/1.14 "Libre Caslon Display","Libre Caslon Display Fallback",Georgia,serif;color:#0c152c}
 .cgq-later p{margin:0 0 14px;font-size:16.5px;line-height:1.65;color:#3d4250}
-.cgq-later-btns{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 6px}
+.cgq-later-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:22px 0 6px}
 .cgq-later-btns a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:6px;font:800 15.5px/1.2 Mulish,"Mulish Fallback",system-ui,sans-serif;text-decoration:none}
 .cgq-later-btns a.gold{background:#bf992d;color:#0c152c}
 .cgq-later-btns a.gold:hover{background:#d9b65a}
@@ -92,6 +94,7 @@
 .cgq-later-back{margin-top:24px;padding:18px 20px;border-radius:12px;background:#F8F2EB}
 .cgq-later-back p{margin:0;font-size:15.5px}
 .cgq-later-back a{color:#15274f;font-weight:800;text-underline-offset:3px}
+.cgq-later .cgq-warn{margin:18px 0 0;padding:16px 20px;border-radius:12px;background:#fdf3c9;border:1px solid #ecd98a;font-size:15px;line-height:1.6;color:#3a3212}
 .cgq-later .cgq-fine{margin:18px 0 0;font-size:13.5px;line-height:1.6;color:#5b6070}
 .cgq-ftr{padding:22px 20px 32px;text-align:center;font-size:13px;line-height:1.6;color:#5b6070}
 .cgq-ftr a{color:#15274f;font-weight:700}
@@ -127,6 +130,7 @@
 .cgq-later h1{font-size:28px}
 .cgq-later p{font-size:16px}
 .cgq-later-btns a{flex:1 1 100%}
+.cgq-later .cgq-warn{padding:14px 16px}
 .cgq-intro p{font-size:15.5px}
 .cgq-hdr-in{padding:10px 16px}
 .cgq-hdr img{height:44px}
