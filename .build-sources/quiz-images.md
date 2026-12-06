@@ -1,8 +1,10 @@
 # Booking quiz photos: where they come from
 
-The photos on the quiz answer tiles (`images/quiz/*.webp`) are generated images, made for this site
-from the prompts below. They are not stock photos and show no real person, so there is no third-party
-licence or model release to track. `images/quiz/zachary.webp` is the firm's own photo of attorney
+The photos on the quiz answer tiles (`images/quiz/*.webp`) are, for now, copies of photos the firm
+already uses: four from this site (`images/redesign/`) and six from the ad funnel (lp.cruzgoldlaw.com).
+No licence record for them was found in either repository, so they are due to be replaced with
+generated images made from the prompts below (no real person, no third-party licence or model release
+to track). Until that is done, treat their licence as unconfirmed. `images/quiz/zachary.webp` is the firm's own photo of attorney
 Zachary Gold. The "as seen in" logos (`images/quiz/logos/`) are the publications' own marks.
 
 To replace a photo: generate a new one from its prompt (or a new prompt, recorded here), then
