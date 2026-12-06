@@ -75,6 +75,9 @@
 .cgq-warm{position:absolute !important;left:-200vw;top:0;width:100%;height:700px;visibility:hidden;pointer-events:none}
 .cgq-stage.cgq-booking{max-width:1040px}
 .cgq-stage .calendly-inline-widget{min-width:320px;height:700px;background:#fff;border-radius:12px;overflow:hidden}
+/* Calendly can report a 2px height before it has drawn; a frame that small never draws at all.
+   Keep the calendar and its frame at least this tall so that cannot happen. */
+.cgq-stage > div[data-url],.cgq-stage > div[data-url] iframe{min-height:700px}
 .cgq-points{max-width:640px;margin:26px auto 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;font-size:14.5px;font-weight:700;color:#3d4250}
 .cgq-points li{display:flex;align-items:center;gap:8px;margin:0}
 .cgq-points svg{flex:none;color:#bf992d}
@@ -133,6 +136,7 @@
 .cgq-hdr-in{padding:10px 16px}
 .cgq-hdr img{height:44px}
 .cgq-stage .calendly-inline-widget{height:1000px}
+.cgq-stage > div[data-url],.cgq-stage > div[data-url] iframe{min-height:1000px}
 }
 @media (max-width:360px){.cgq-stage .calendly-inline-widget{min-width:0}}
 @media (prefers-reduced-motion:reduce){
