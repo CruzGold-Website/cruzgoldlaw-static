@@ -5,7 +5,7 @@
 
 .cgq{box-sizing:border-box;width:100%;max-width:600px;margin:0 auto;background:#fff;border:1px solid #ece4d6;border-radius:20px;padding:26px 26px 20px;box-shadow:0 30px 60px -36px rgba(12,21,44,.45);font-family:Mulish,"Mulish Fallback",system-ui,sans-serif;color:#0c152c;text-align:left;scroll-margin-top:120px}
 .cgq *{box-sizing:border-box}
-.cgq-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cgq-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px}
 .cgq .cgq-eye{margin:0;font:800 12px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#866a19}
 .cgq-count{font:700 13px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;color:#5b6070;white-space:nowrap}
 .cgq-bar{height:6px;border-radius:99px;background:#f0e9dc;margin:12px 0 20px;overflow:hidden}
@@ -23,7 +23,9 @@
 .cgq-ico svg{width:46px;height:46px}
 .cgq-lab{display:flex;flex:1;align-items:center;justify-content:center;min-height:52px;padding:10px 8px}
 
-.cgq-foot{display:flex;align-items:center;gap:14px;min-height:28px;margin-top:14px;font-size:14px;line-height:1.45;color:#5b6070}
+.cgq-foot{display:flex;align-items:center;gap:14px;min-height:28px;margin-top:10px;font-size:14px;line-height:1.45;color:#5b6070}
+.cgq .cgq-with{display:flex;align-items:center;gap:10px;margin:14px 0 0;font:700 14.5px/1.4 Mulish,"Mulish Fallback",system-ui,sans-serif;color:#3d4250;text-align:left}
+.cgq .cgq-with img{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 20%}
 .cgq .cgq-link{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:6px 0;min-height:0;font:800 14px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;color:#15274f;text-decoration:underline;text-underline-offset:3px;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}
 .cgq .cgq-link:hover{color:#0c152c;background:none}
 .cgq .cgq-resume{display:block;margin:0 0 16px;padding:12px 16px;border-radius:10px;background:#15274f;color:#fff;font:800 15px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;text-align:center;text-decoration:none}
@@ -56,7 +58,7 @@
 .cgq.cgq-sect .cgq-q{font-size:34px;margin-top:10px;margin-bottom:22px}
 .cgq-sect .cgq-opts{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cgq-sect .cgq-opt img{aspect-ratio:4/3}
-.cgq-sect .cgq-foot{justify-content:center;text-align:center}
+.cgq-sect .cgq-with{justify-content:center}
 .c-book .cgq.cgq-sect{border:0;box-shadow:none;padding:0;max-width:none}
 
 /* The quiz page (/free-consultation/). */

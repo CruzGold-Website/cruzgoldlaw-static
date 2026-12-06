@@ -54,14 +54,14 @@ function card(place, source) {
     `<a class="cgq-opt" href="${FUNNEL}?a=${i}" data-option="${i}" rel="nofollow">` +
     `<img src="${first.images[i]}" alt="" width="600" height="400"${hero ? '' : ' loading="lazy"'} decoding="async">` +
     `<span class="cgq-lab">${esc(option)}</span></a>`).join('\n');
-  return `<!--cgq-entry--><div class="cgq${hero ? '' : ' cgq-sect'}" data-cgq-entry data-place="${place}" data-source="${esc(source)}" role="group" aria-label="Free case review, question 1 of ${QUIZ.length}">
-<div class="cgq-top"><p class="cgq-eye">Free case review</p><span class="cgq-count">Question 1 of ${QUIZ.length}</span></div>
+  return `<!--cgq-entry--><div class="cgq${hero ? '' : ' cgq-sect'}" data-cgq-entry data-place="${place}" data-source="${esc(source)}" role="group" aria-label="Free Immigration Consultation, question 1 of ${QUIZ.length}">
+<div class="cgq-top"><p class="cgq-eye">Free Immigration Consultation</p><span class="cgq-count">Question 1 of ${QUIZ.length}</span></div>
 <div class="cgq-bar" aria-hidden="true"><i style="width:12%"></i></div>
 <${heading} class="cgq-q">${esc(first.q)}</${heading}>
 <div class="cgq-opts">
 ${tiles}
 </div>
-<div class="cgq-foot"><span>${QUIZ.length} quick questions, then pick a time for your free consultation.</span></div>
+<p class="cgq-with"><img src="/images/quiz/zachary.webp" alt="" width="32" height="32" loading="lazy" decoding="async">Your consultation is with attorney Zachary Gold.</p>
 ${pressStrip()}
 </div><!--/cgq-entry-->`;
 }

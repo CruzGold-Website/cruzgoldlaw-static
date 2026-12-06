@@ -213,6 +213,10 @@ test('question 1 on the pages matches the script, and the quiz page holds the ca
   assert.ok(home.includes('href="/free-consultation/?a=0" data-option="0"'));
   assert.ok(home.includes('/css/cg-quiz.css'));
   assert.equal(home.includes('calendly-inline-widget'), false, 'home no longer embeds the calendar');
+  // The card says what the visitor is booking and with whom.
+  assert.ok(home.includes('<p class="cgq-eye">Free Immigration Consultation</p>'));
+  assert.ok(home.includes('Your consultation is with attorney Zachary Gold.'));
+  assert.equal(home.includes('quick questions, then pick a time'), false);
 
   // A city page's cards carry the city's source tag, which the quiz page books under.
   const houston = readFileSync(new URL('../immigration-lawyer-houston/index.html', import.meta.url), 'utf8');
@@ -223,6 +227,22 @@ test('question 1 on the pages matches the script, and the quiz page holds the ca
   assert.ok(funnel.includes('class="calendly-inline-widget"'));
   assert.ok(funnel.includes('noindex'));
   assert.equal(funnel.includes('data-cgq-entry'), false);
+});
+
+test('labels follow the casing style: "Free Consultation", Title Case buttons, menu and footer links', async () => {
+  const result = spawnSync(process.execPath, ['.build-sources/fix-casing.mjs', '--check'],
+    { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+
+  const { titleCase } = await import('./fix-casing.mjs');
+  assert.equal(titleCase('Book a free consultation'), 'Book a Free Consultation');
+  assert.equal(titleCase('Family-based immigration'), 'Family-Based Immigration');
+  assert.equal(titleCase('K-1 fiancé(e) visa'), 'K-1 Fiancé(e) Visa');
+  assert.equal(titleCase('EB-1A, EB-1B and EB-1C'), 'EB-1A, EB-1B and EB-1C');
+  assert.equal(titleCase('TN (Canada and Mexico)'), 'TN (Canada and Mexico)');
+  assert.equal(titleCase('Read them on Google'), 'Read Them on Google');
+  assert.equal(titleCase('(609) 924-8500'), '(609) 924-8500');
+  assert.equal(titleCase('info@cruzgoldlaw.com'), 'info@cruzgoldlaw.com');
 });
 
 test('office claim: a tagged arrival or an office page, nothing else', () => {

@@ -515,15 +515,14 @@
     embed.step = index;
     embed.card.className = 'cgq';
     embed.card.innerHTML =
-      '<div class="cgq-top"><span class="cgq-eye">Free case review</span>' +
+      '<div class="cgq-top"><span class="cgq-eye">Free Immigration Consultation</span>' +
       '<span class="cgq-count">Question ' + (index + 1) + ' of ' + QUIZ.length + '</span></div>' +
       '<div class="cgq-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
       QUIZ_PROGRESS[index] + '"><i style="width:' + QUIZ_PROGRESS[index] + '%"></i></div>' +
       '<h3 class="cgq-q" tabindex="-1">' + question + '</h3>' +
       '<div class="cgq-opts">' + options + '</div>' +
-      '<div class="cgq-foot">' + (index > 0
-        ? '<button type="button" class="cgq-link" data-quiz="back">&larr; Back</button>'
-        : '<span>4 quick questions, then pick a time for your free consultation.</span>') + '</div>' +
+      (index > 0 ? '<div class="cgq-foot"><button type="button" class="cgq-link" data-quiz="back">&larr; Back</button></div>' : '') +
+      '<p class="cgq-with"><img src="/images/quiz/zachary.webp" alt="" width="32" height="32" loading="lazy" decoding="async">Your consultation is with attorney Zachary Gold.</p>' +
       pressStrip();
     if (focus) {
       var heading = embed.card.querySelector('.cgq-q');
@@ -630,7 +629,7 @@
     injectQuizCss();
     var card = document.createElement('div');
     card.setAttribute('role', 'group');
-    card.setAttribute('aria-label', 'Free case review: four quick questions before you pick a time');
+    card.setAttribute('aria-label', 'Free Immigration Consultation: four quick questions before you pick a time');
     embed.card = card;
     embed.el.parentNode.insertBefore(card, embed.el);
     card.addEventListener('click', function (e) { onQuizClick(embed, e); });

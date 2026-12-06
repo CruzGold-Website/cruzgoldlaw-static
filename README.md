@@ -132,6 +132,9 @@ CRM can show the marketing channel and page trail behind each booking.
   `quiz_start`, `funnel_answer`, `quiz_complete` and `booking_opened`, each with `funnel: organic_quiz` (the first
   three also carry `placement: hero|section` on question 1). The two ad landing pages (`*-lp`), which load
   Calendly's script themselves, keep their calendars and have no quiz; `data-quiz="off"` on an embed keeps it too.
+- **Casing style.** `Free Consultation` is capitalised wherever it appears, and buttons, menu links and footer links are
+  in Title Case; headings and body text stay in sentence case. After adding a page or a button run
+  `node .build-sources/fix-casing.mjs` (`npm test` fails when a page is out of style).
 - **Office that stays with the visitor.** A visitor who arrives on a link tagged `utm_source=ewing|hackensack|houston|philadelphia`
   (the Google Business Profile links), or who views the Houston, Philadelphia or Hackensack page, books under that
   office on whatever page they book: the embed's `utm_source` is replaced and the record carries `office`
