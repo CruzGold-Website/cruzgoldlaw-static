@@ -361,7 +361,7 @@
     }
   }
 
-  function showFallbackFor(el, quiz) {
+  function showFallbackFor(el) {
     // Don't replace if widget.js managed to inject its iframe in the meantime.
     if (el.querySelector('iframe')) return;
     var dataUrl = el.getAttribute('data-url') || FALLBACK_BASE_URL;
@@ -369,7 +369,7 @@
       '<div style="padding:2rem;text-align:center;background:#f5f5f5;border-radius:8px;">' +
       '<h3 style="margin-top:0;">Schedule Your Free Consultation</h3>' +
       '<p>Our online scheduler is taking a moment to load. You can also reach us directly:</p>' +
-      (quiz ? '' : '<p style="margin:1rem 0;"><strong>Call:</strong> <a href="' + FALLBACK_PHONE_HREF + '">' + FALLBACK_PHONE + '</a></p>') +
+      '<p style="margin:1rem 0;"><strong>Call:</strong> <a href="' + FALLBACK_PHONE_HREF + '">' + FALLBACK_PHONE + '</a></p>' +
       '<p style="margin:1rem 0;"><strong>Email:</strong> <a href="' + FALLBACK_EMAIL_HREF + '">' + FALLBACK_EMAIL + '</a></p>' +
       '<p style="margin-top:1rem;"><a href="' + dataUrl + '" target="_blank" rel="noopener">Or open the scheduler in a new tab →</a></p>' +
       '</div>';
@@ -380,7 +380,7 @@
   function armFallback(embed) {
     if (embed.armed) return;
     embed.armed = true;
-    setTimeout(function () { showFallbackFor(embed.el, !!embed.card); }, FALLBACK_TIMEOUT_MS);
+    setTimeout(function () { showFallbackFor(embed.el); }, FALLBACK_TIMEOUT_MS);
   }
 
   // Ask for Calendly's script and stylesheet. On load, widget.js fills every
