@@ -23,13 +23,17 @@
  *      the empty embed shell with a phone/email/new-tab fallback so visitors
  *      can still convert.
  *
- *   3. Booking quiz (since 2026-12-06): every embed sits behind four one-tap
- *      questions (kind of case, who it is for, inside or outside the U.S., how
- *      soon). The calendar appears after the last answer. The answers travel to
- *      the CRM with the visit record; Calendly still collects name, email and
- *      phone. A finished quiz is remembered for 24 hours, so another page shows
- *      the calendar straight away. Pages that load widget.js in their own <head>
- *      (the ad landing pages) are not gated; neither is an embed marked
+ *   3. Booking quiz (since 2026-12-06): four one-tap questions (kind of case,
+ *      who it is for, inside or outside the U.S., how soon) come before the
+ *      calendar. Question 1 is a static card in each page's hero and booking
+ *      section (written by .build-sources/quiz-embed.mjs); an answer links to
+ *      /free-consultation/, the only page that still holds a calendar, where
+ *      this script asks the other three and then shows it. The booking is
+ *      credited to the page where question 1 was answered. The answers travel
+ *      to the CRM with the visit record; Calendly still collects name, email
+ *      and phone. A finished quiz is remembered for 24 hours. Pages that load
+ *      widget.js in their own <head> (the ad landing pages) keep their
+ *      calendars and have no quiz; neither has an embed marked
  *      data-quiz="off". See "Booking quiz" below.
  *
  *   4. Office that stays with the visitor (since 2026-12-06): a visitor who
@@ -82,17 +86,41 @@
   var QUIZ_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   var QUIZ = [
     { key: 'caseType', q: 'What kind of immigration help are you looking for?',
-      options: ['Family or marriage visa', 'Work visa', 'Green card or citizenship', 'Something else'] },
+      options: ['Family or marriage visa', 'Work visa', 'Green card or citizenship', 'Something else'],
+      images: ['/images/quiz/family.webp', '/images/quiz/work.webp', '/images/quiz/citizenship.webp', '/images/quiz/other.webp'] },
     { key: 'applicant', q: 'Who is the case for?',
-      options: ['Me', 'My spouse or fiancé(e)', 'Another family member', 'An employee or my business'] },
+      options: ['Me', 'My spouse or fiancé(e)', 'Another family member', 'An employee or my business'],
+      images: ['/images/quiz/me.webp', '/images/quiz/spouse.webp', '/images/quiz/relative.webp', '/images/quiz/employer.webp'] },
     { key: 'country', q: 'Where is that person living right now?', qSelf: 'Where are you living right now?',
       options: ['Inside the United States', 'Outside the United States'],
       images: ['/images/quiz/inside-us.webp', '/images/quiz/outside-us.webp'] },
     { key: 'hireTimeline', q: 'How soon do you want to get started?',
-      options: ['As soon as possible', 'Within 30 days', 'In 1 to 3 months', 'Just researching for now'] }
+      options: ['As soon as possible', 'Within 30 days', 'In 1 to 3 months', 'Just researching for now'],
+      icons: ['bolt', 'month', 'months', 'search'] }
   ];
   // Bar width per question, then the calendar. Starts above zero on purpose.
   var QUIZ_PROGRESS = [12, 34, 56, 78];
+  // Line icons for the answers that have no photo (24px grid, drawn in the tile's gold).
+  var QUIZ_ICONS = {
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    month: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/>',
+    months: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h.01"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>'
+  };
+  // "As seen in" strip under the answers: [name, file, width, height].
+  var PRESS = [
+    ['AP News', 'ap-news.svg', 25, 30],
+    ['Yahoo', 'yahoo.svg', 72, 20],
+    ['Benzinga', 'benzinga.svg', 110, 15],
+    ['MSN', 'msn.svg', 56, 22],
+    ['The Globe and Mail', 'globe-and-mail.svg', 140, 16],
+    ['Barchart', 'barchart.svg', 94, 18]
+  ];
+  // Question 1 sits on every page (hero and booking section) as a static card;
+  // an answer there carries the visitor to this page for the other questions
+  // and the calendar. The card markup is written by .build-sources/quiz-embed.mjs.
+  var FUNNEL_PATH = '/free-consultation/';
+  var PAGE_SOURCES = ['website', 'ewing', 'hackensack', 'houston', 'philadelphia'];
 
   var visit = null;
   var visitLastSent = 0;
@@ -218,7 +246,35 @@
   // they have one, otherwise the page's own tag.
   function sourceFor(el) {
     if (visit && visit.office && OFFICE_SOURCES.indexOf(visit.office.s) !== -1) return visit.office.s;
+    var entry = quizEntry();
+    if (entry) return entry.s;
     return el ? el.getAttribute('data-source') : null;
+  }
+
+  function onFunnelPage() {
+    return window.location.pathname.indexOf(FUNNEL_PATH) === 0;
+  }
+
+  // On the quiz page: the page where the visitor answered question 1, and
+  // that page's source tag. The booking is credited to that page, exactly as
+  // when the calendar sat on it. Null on every other page.
+  function quizEntry() {
+    if (!onFunnelPage() || !visit || !visit.quiz) return null;
+    var entry = visit.quiz.entry;
+    if (!entry || typeof entry.p !== 'string' || entry.p.charAt(0) !== '/' || entry.p.charAt(1) === '/') return null;
+    if (PAGE_SOURCES.indexOf(entry.s) === -1) return null;
+    return entry;
+  }
+
+  function bookingPagePath() {
+    var entry = quizEntry();
+    return entry ? entry.p : window.location.pathname;
+  }
+
+  // The element that carries this page's source tag: its calendar, or its
+  // question-1 card.
+  function sourceEl() {
+    return embeds.length ? embeds[0].el : document.querySelector('[data-cgq-entry]');
   }
 
   // Put the visit id and the visitor's office on each embed's Calendly URL
@@ -230,7 +286,7 @@
       var url = el.getAttribute('data-url');
       if (!url) continue;
       var source = sourceFor(el);
-      if (source && visit.office) {
+      if (source && PAGE_SOURCES.indexOf(source) !== -1) {
         url = /[?&]utm_source=/.test(url)
           ? url.replace(/([?&]utm_source=)[^&]*/, '$1' + encodeURIComponent(source))
           : url + (url.indexOf('?') === -1 ? '?' : '&') + 'utm_source=' + encodeURIComponent(source);
@@ -252,8 +308,8 @@
       var body = JSON.stringify({
         sessionId: visit.id,
         reason: reason,
-        bookingPage: window.location.pathname,
-        pageSource: sourceFor(embeds.length ? embeds[0].el : null),
+        bookingPage: bookingPagePath(),
+        pageSource: sourceFor(sourceEl()),
         office: visit.office || null,
         answers: quizState().a,
         first: visit.first,
@@ -383,40 +439,14 @@
   // `calendly-inline-widget`, so widget.js (fetched ahead of time, after the
   // second answer) leaves it alone until the last answer is in.
 
-  var QUIZ_CSS =
-    '.cgq{box-sizing:border-box;width:100%;max-width:640px;margin:0 auto;background:#fff;border:1px solid #ece4d6;border-radius:18px;padding:28px 28px 22px;box-shadow:0 30px 60px -40px rgba(12,21,44,.4);font-family:Mulish,"Mulish Fallback",system-ui,sans-serif;color:#0c152c;text-align:left;scroll-margin-top:120px}' +
-    '.cgq *{box-sizing:border-box}' +
-    '.cgq-top{display:flex;justify-content:space-between;align-items:center;gap:12px}' +
-    '.cgq-eye{font:800 12px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#866a19}' +
-    '.cgq-count{font:700 13px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;color:#5b6070;white-space:nowrap}' +
-    '.cgq-bar{height:6px;border-radius:99px;background:#f0e9dc;margin:12px 0 22px;overflow:hidden}' +
-    '.cgq-bar i{display:block;height:100%;border-radius:99px;background:#bf992d;transition:width .35s ease}' +
-    '.cgq .cgq-q{font:400 30px/1.2 "Libre Caslon Display","Libre Caslon Display Fallback",Georgia,serif;letter-spacing:-.005em;color:#0c152c;margin:0 0 20px;padding:0;outline:0;text-align:left}' +
-    '.cgq-opts{display:grid;gap:12px}' +
-    '.cgq .cgq-opt{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:58px;margin:0;padding:12px 20px;border:1.5px solid #15274f;border-radius:6px;background:#15274f;color:#fff;font:800 16px/1.25 Mulish,"Mulish Fallback",system-ui,sans-serif;letter-spacing:.01em;text-align:center;text-transform:none;cursor:pointer;transition:background .15s ease}' +
-    '.cgq .cgq-opt:hover{background:#0c152c;color:#fff}' +
-    '.cgq .cgq-opt:focus-visible,.cgq .cgq-link:focus-visible{outline:3px solid #bf992d;outline-offset:2px}' +
-    '.cgq .cgq-opt[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #d9b65a}' +
-    '.cgq-tiles{grid-template-columns:1fr 1fr;gap:14px}' +
-    '.cgq .cgq-tile{padding:0;overflow:hidden;border-radius:10px}' +
-    '.cgq-tile img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#e9e3d6}' +
-    '.cgq-tile span{display:block;padding:14px 10px}' +
-    '.cgq-foot{display:flex;align-items:center;gap:14px;min-height:32px;margin-top:16px;font-size:14px;line-height:1.45;color:#5b6070}' +
-    '.cgq .cgq-link{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:6px 0;min-height:0;font:800 14px/1.3 Mulish,"Mulish Fallback",system-ui,sans-serif;color:#15274f;text-decoration:underline;text-underline-offset:3px;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap}' +
-    '.cgq .cgq-link:hover{color:#0c152c;background:none}' +
-    '.cgq.cgq-done{display:flex;justify-content:space-between;align-items:center;gap:6px 16px;flex-wrap:wrap;max-width:none;padding:12px 20px;margin-bottom:14px;border-radius:12px;box-shadow:none}' +
-    '.cgq-last{margin:0;font-size:16px;line-height:1.4;color:#0c152c}' +
-    '.c-book .cgq{border:0;box-shadow:none;padding:0;max-width:none}' +
-    '.c-book .cgq.cgq-done{margin-bottom:0}' +
-    '@media (max-width:700px){.cgq{padding:22px 18px 18px;border-radius:14px}.cgq .cgq-q{font-size:25px;margin-bottom:16px}.cgq .cgq-opt{font-size:15.5px;padding:12px 14px}.cgq-tile span{padding:12px 6px}.cgq.cgq-done{padding:12px 16px}}' +
-    '@media (prefers-reduced-motion:reduce){.cgq-bar i,.cgq .cgq-opt{transition:none}}';
-
+  // The card styles live in /css/cg-quiz.css, linked by every page that carries
+  // a card. A page that somehow lacks the link gets it here.
   function injectQuizCss() {
-    if (document.getElementById('cgq-css')) return;
-    var style = document.createElement('style');
-    style.id = 'cgq-css';
-    style.textContent = QUIZ_CSS;
-    document.head.appendChild(style);
+    if (document.querySelector('link[href*="/css/cg-quiz.css"]')) return;
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/css/cg-quiz.css';
+    document.head.appendChild(css);
   }
 
   function quizState() {
@@ -449,6 +479,29 @@
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  // The picture on an answer tile: a photo, or a line icon on navy.
+  function tilePicture(step, i) {
+    if (step.images) {
+      return '<img src="' + step.images[i] + '" alt="" width="600" height="400" decoding="async">';
+    }
+    return '<span class="cgq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + QUIZ_ICONS[step.icons[i]] + '</svg></span>';
+  }
+
+  // The scrolling "as seen in" logos. The list is doubled so the loop has no
+  // seam; the second half is hidden from screen readers.
+  function pressStrip() {
+    var items = '';
+    for (var half = 0; half < 2; half++) {
+      for (var i = 0; i < PRESS.length; i++) {
+        items += '<li' + (half ? ' aria-hidden="true"' : '') + '><img src="/images/quiz/logos/' + PRESS[i][1] +
+          '" alt="' + (half ? '' : PRESS[i][0]) + '" width="' + PRESS[i][2] + '" height="' + PRESS[i][3] +
+          '" loading="lazy" decoding="async"></li>';
+      }
+    }
+    return '<div class="cgq-press"><p class="cgq-press-l">As seen in</p><div class="cgq-marq"><ul>' + items + '</ul></div></div>';
+  }
+
   function renderStep(embed, index, focus) {
     var step = QUIZ[index];
     var state = quizState();
@@ -456,12 +509,8 @@
     var options = '';
     for (var i = 0; i < step.options.length; i++) {
       var pressed = state.a[step.key] === step.options[i] ? 'true' : 'false';
-      options += step.images
-        ? '<button type="button" class="cgq-opt cgq-tile" data-option="' + i + '" aria-pressed="' + pressed + '">' +
-          '<img src="' + step.images[i] + '" alt="" width="560" height="420" decoding="async">' +
-          '<span>' + step.options[i] + '</span></button>'
-        : '<button type="button" class="cgq-opt" data-option="' + i + '" aria-pressed="' + pressed + '">' +
-          step.options[i] + '</button>';
+      options += '<button type="button" class="cgq-opt" data-option="' + i + '" aria-pressed="' + pressed + '">' +
+        tilePicture(step, i) + '<span class="cgq-lab">' + step.options[i] + '</span></button>';
     }
     embed.step = index;
     embed.card.className = 'cgq';
@@ -471,10 +520,11 @@
       '<div class="cgq-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
       QUIZ_PROGRESS[index] + '"><i style="width:' + QUIZ_PROGRESS[index] + '%"></i></div>' +
       '<h3 class="cgq-q" tabindex="-1">' + question + '</h3>' +
-      '<div class="cgq-opts' + (step.images ? ' cgq-tiles' : '') + '">' + options + '</div>' +
+      '<div class="cgq-opts">' + options + '</div>' +
       '<div class="cgq-foot">' + (index > 0
         ? '<button type="button" class="cgq-link" data-quiz="back">&larr; Back</button>'
-        : '<span>4 quick questions, then pick a time for your free consultation.</span>') + '</div>';
+        : '<span>4 quick questions, then pick a time for your free consultation.</span>') + '</div>' +
+      pressStrip();
     if (focus) {
       var heading = embed.card.querySelector('.cgq-q');
       if (heading) { try { heading.focus({ preventScroll: true }); } catch (e) { heading.focus(); } }
@@ -490,6 +540,7 @@
       '<button type="button" class="cgq-link" data-quiz="redo">Change my answers</button>';
     embed.el.className = embed.elClass;
     embed.el.style.display = '';
+    stageBooking(embed, true);
     if (byUser) {
       openEmbed(embed);
       try {
@@ -498,8 +549,16 @@
     }
   }
 
+  // The quiz page gives the calendar more room than the questions.
+  function stageBooking(embed, on) {
+    var stage = embed.el.parentNode;
+    if (!stage || !stage.classList || !stage.classList.contains('cgq-stage')) return;
+    if (on) stage.classList.add('cgq-booking'); else stage.classList.remove('cgq-booking');
+  }
+
   function hideBooking(embed) {
     embed.gated = true;
+    stageBooking(embed, false);
     embed.el.className = embed.elClass.replace(/(^|\s)calendly-inline-widget(?=\s|$)/, ' ').replace(/^\s+|\s+$/g, '');
     embed.el.style.display = 'none';
   }
@@ -583,10 +642,72 @@
     // A visitor who left part-way comes back to the question they were on.
     var state = quizState();
     if (state.done) { state.a = {}; state.done = null; } // finished more than a day ago: ask again
+    // Question 1 answered on another page whose record did not reach this one
+    // (storage blocked): the link carries the answer as ?a=<option number>.
+    if (QUIZ[0].options.indexOf(state.a[QUIZ[0].key]) === -1) {
+      var carried = /[?&]a=(\d)(?:&|$)/.exec(window.location.search);
+      if (carried && QUIZ[0].options[Number(carried[1])]) state.a[QUIZ[0].key] = QUIZ[0].options[Number(carried[1])];
+    }
     var index = 0;
     while (index < QUIZ.length - 1 && QUIZ[index].options.indexOf(state.a[QUIZ[index].key]) !== -1) index++;
     renderStep(embed, index, false);
     watchQuizView(embed);
+  }
+
+  // ── Question 1 on every page ──────────────────────────────────────────────
+  // The cards are plain links to the quiz page, so they work before this
+  // script runs. A tap records the answer and the page it was given on, then
+  // the link carries the visitor to the quiz page.
+  function onEntryClick(card, e) {
+    var link = e.target && e.target.closest ? e.target.closest('[data-option]') : null;
+    if (!link || !card.contains(link)) return;
+    var value = QUIZ[0].options[Number(link.getAttribute('data-option'))];
+    if (!value) return;
+    var source = card.getAttribute('data-source');
+    var state = quizState();
+    state.a = {};
+    state.a[QUIZ[0].key] = value;
+    state.done = null;
+    state.started = new Date().toISOString();
+    state.entry = {
+      p: window.location.pathname.slice(0, 200),
+      s: PAGE_SOURCES.indexOf(source) !== -1 ? source : 'website'
+    };
+    saveVisit();
+    var placement = card.getAttribute('data-place') || 'section';
+    track('quiz_start', { placement: placement });
+    track('funnel_answer', { question: QUIZ[0].key, answer: value, step_index: 1, placement: placement });
+  }
+
+  function initEntries() {
+    var cards = document.querySelectorAll('[data-cgq-entry]');
+    if (!cards.length) return;
+    injectQuizCss();
+    var done = quizDone();
+    for (var i = 0; i < cards.length; i++) {
+      (function (card) {
+        card.addEventListener('click', function (e) { onEntryClick(card, e); });
+        if (done) {
+          // Answered within the last day: one tap back to the calendar.
+          var resume = document.createElement('a');
+          resume.className = 'cgq-resume';
+          resume.href = FUNNEL_PATH;
+          resume.textContent = 'You already answered these. Pick your time →';
+          card.insertBefore(resume, card.firstChild);
+        }
+      })(cards[i]);
+    }
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          io.disconnect();
+          track('funnel_view', { step: 'entry', step_index: 1, placement: entries[i].target.getAttribute('data-place') || 'section' });
+          return;
+        }
+      }
+    }, { threshold: 0.5 });
+    for (var j = 0; j < cards.length; j++) io.observe(cards[j]);
   }
 
   function init() {
@@ -600,6 +721,7 @@
       document.addEventListener('click', trackContactClicks, true);
       window.addEventListener('blur', trackWidgetFocus);
     } catch (e) { visit = null; /* tracking must never break booking */ }
+    try { initEntries(); } catch (e) { /* the cards are plain links and still work */ }
     if (!embeds.length) return;
     if (document.querySelector('script[src*="assets.calendly.com/assets/external/widget.js"]')) {
       // The page loads widget.js itself (ad landing pages): no quiz, old behaviour.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { buildSession, geoFromCf, isSameSite, onRequestPost, QUIZ_ANSWERS } from '../functions/api/visit.js';
 
 const ID = 'web_3f2b8c1e-9a4d-4e7f-8b21-0c5d6e7f8a9b';
@@ -187,11 +188,41 @@ test('the quiz in the page script offers exactly the answers the collector accep
   const quiz = new Function('return ' + literal[1])();
   assert.deepEqual(Object.fromEntries(quiz.map((step) => [step.key, step.options])), QUIZ_ANSWERS);
   for (const step of quiz) {
-    if (step.images) assert.equal(step.images.length, step.options.length);
+    // Every answer is a tile with a photo or an icon.
+    assert.equal((step.images || step.icons || []).length, step.options.length, step.key + ' tiles');
     for (const image of step.images || []) {
       assert.ok(existsSync(new URL('..' + image, import.meta.url)), image + ' is missing');
     }
+    for (const icon of step.icons || []) assert.ok(script.includes('\n    ' + icon + ": '<"), icon + ' icon is missing');
   }
+  const press = new Function('return ' + script.match(/var PRESS = (\[[\s\S]*?\n {2}\]);/)[1])();
+  for (const [, file] of press) {
+    assert.ok(existsSync(new URL('../images/quiz/logos/' + file, import.meta.url)), file + ' is missing');
+  }
+});
+
+test('question 1 on the pages matches the script, and the quiz page holds the calendar', () => {
+  // The cards are written by quiz-embed.mjs; --check fails when a page is out of date.
+  const result = spawnSync(process.execPath, ['.build-sources/quiz-embed.mjs', '--check'],
+    { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal((home.match(/data-cgq-entry/g) || []).length, 2, 'home: hero card and booking-section card');
+  assert.ok(home.includes('data-place="hero" data-source="website"'));
+  assert.ok(home.includes('href="/free-consultation/?a=0" data-option="0"'));
+  assert.ok(home.includes('/css/cg-quiz.css'));
+  assert.equal(home.includes('calendly-inline-widget'), false, 'home no longer embeds the calendar');
+
+  // A city page's cards carry the city's source tag, which the quiz page books under.
+  const houston = readFileSync(new URL('../immigration-lawyer-houston/index.html', import.meta.url), 'utf8');
+  assert.equal((houston.match(/data-cgq-entry data-place="[a-z]+" data-source="houston"/g) || []).length, 2);
+  assert.ok(houston.includes('class="l-office"'), 'the office card stays in the hero');
+
+  const funnel = readFileSync(new URL('../free-consultation/index.html', import.meta.url), 'utf8');
+  assert.ok(funnel.includes('class="calendly-inline-widget"'));
+  assert.ok(funnel.includes('noindex'));
+  assert.equal(funnel.includes('data-cgq-entry'), false);
 });
 
 test('office claim: a tagged arrival or an office page, nothing else', () => {
