@@ -219,3 +219,13 @@ html.menu-open .ubar-call{display:none}
 .h-rating::after,.h-rbox a::after,.h-off-l a::after,.off4 a::after,.c-call-o a::after,.c-row a::after,.c-off a::after,.s-body a::after,
 .l-office-t a::after,.c-call > a::after,.stats .k a::after,.mnav-phones a::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 }
+/* Phones: the top bar is one centred line, and the sticky booking bar has one button and
+   stays off screen until the visitor has scrolled past the quiz (js/cg.js sets cb-on). */
+@media (max-width:700px){
+.ubar-in{justify-content:center}
+.ubar-r,.ubar-call{display:none}
+.callbar{grid-template-columns:minmax(0,1fr)}
+.callbar{transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+html.cb-on .callbar{transform:none;visibility:visible;transition:transform .25s ease}
+}
+@media (max-width:700px) and (prefers-reduced-motion:reduce){.callbar,html.cb-on .callbar{transition:none}}

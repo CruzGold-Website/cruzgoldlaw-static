@@ -162,3 +162,33 @@
     a.addEventListener('click', function () { var det = a.closest('details'); if (det) det.open = false; });
   });
 })();
+
+/* Phone sticky booking bar: hidden at the top of the page and while a quiz card is on screen
+   (the card is already the way to book); shown once the visitor has scrolled past it. */
+(function () {
+  var bar = document.querySelector('.callbar');
+  if (!bar) return;
+  var root = document.documentElement;
+  var cards = document.querySelectorAll('[data-cgq-entry]');
+  var onScreen = 0;
+  var MIN_SCROLL = 200;
+  function update() {
+    var y = window.pageYOffset || root.scrollTop || 0;
+    if (y > MIN_SCROLL && onScreen === 0) root.classList.add('cb-on'); else root.classList.remove('cb-on');
+  }
+  if (cards.length && 'IntersectionObserver' in window) {
+    var seen = [];
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        var at = seen.indexOf(entries[i].target);
+        if (entries[i].isIntersecting && at === -1) seen.push(entries[i].target);
+        if (!entries[i].isIntersecting && at !== -1) seen.splice(at, 1);
+      }
+      onScreen = seen.length;
+      update();
+    });
+    for (var k = 0; k < cards.length; k++) io.observe(cards[k]);
+  }
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
