@@ -119,7 +119,7 @@ def build_loc_office(slug):
 <p class="display h-xl l-hero-h">{HEADLINE[slug]}</p>
 <p class="lede">{H.escape(lede or "")}</p>
 <div class="btn-row"><a class="btn btn-gold" href="#book">Book a free consultation</a><a class="btn btn-line" href="tel:{c["tel"]}">{c["call"]}</a></div>
-<div class="l-rate">{GOOGLE26}<span>More than 90 Google reviews of our Ewing office average <strong>5.0 stars</strong>.</span></div>
+<div class="l-rate">{GOOGLE26}<span><span data-cg-yes hidden><span data-cg-n></span> Google reviews of our Ewing office average <strong><span data-cg-r></span> stars</strong>.</span><span data-cg-no>Clients of our Ewing office review us on Google.</span></span></div>
 </div>
 <div class="l-hero-m"><img src="{IMG}{photo}.webp" alt="" width="1200" height="800" fetchpriority="high" style="object-position:{pos}">
 <div class="l-office"><div class="l-office-t"><span class="eyebrow light">{c["office"]}</span><strong class="serif">{c["street"]}</strong>
@@ -245,7 +245,7 @@ def build_loc_town(slug):
         photo, pos = PHOTO[slug]
         img = f'<img src="{IMG}{photo}.webp" alt="" width="1600" height="1066" fetchpriority="high" style="object-position:{pos}">'
         title = f'<h1 class="eyebrow eyeline">{H.escape(p.h1)}</h1>\n<p class="display h-xl l-hero-h h58">{HEADLINE[slug]}</p>\n<p class="lede">{H.escape(lede or "")}</p>'
-        rate = f'<div class="l-rate">{GOOGLE26}<span>More than 90 Google reviews of our Ewing office average <strong>5.0 stars</strong>.</span></div>'
+        rate = f'<div class="l-rate">{GOOGLE26}<span><span data-cg-yes hidden><span data-cg-n></span> Google reviews of our Ewing office average <strong><span data-cg-r></span> stars</strong>.</span><span data-cg-no>Clients of our Ewing office review us on Google.</span></span></div>'
     else:
         fi = fig.find("img") if fig is not None else None
         img = f'<img src="{H.escape(fi.get("src"))}" alt="{H.escape(fi.get("alt", ""))}" width="{fi.get("width", 1200)}" height="{fi.get("height", 800)}" fetchpriority="high">'
@@ -595,7 +595,7 @@ def build_testimonials(slug):
     out.append(f'''<section class="cream t-head"><div class="wrap hero-grid">
 <div class="stack gap22"><h1 class="eyebrow eyeline">{H.escape(p.h1)}</h1><p class="display h-xl" style="font-size:60px;line-height:1.05">Real results, <em>real people.</em></p>
 <p class="lede" style="max-width:540px">What clients say about working with attorney Zachary Gold and the Cruz Gold &amp; Associates team, in their own words.</p></div>
-<div class="t-rate"><div>{g44}<span class="stack" style="gap:2px"><span style="display:flex;align-items:center;gap:10px"><strong class="display num">5.0</strong><span class="stars-t" role="img" aria-label="5 out of 5 stars">★★★★★</span></span><span class="sub">113 Google reviews across our four offices</span></span></div>
+<div class="t-rate"><div>{g44}<span class="stack" style="gap:2px"><span data-cg-yes hidden><span style="display:flex;align-items:center;gap:10px"><strong class="display num" data-cg-r></strong><span class="stars-t" role="img" data-cg-stars>★★★★★</span></span></span><span class="sub"><span data-cg-yes hidden><span data-cg-n></span> </span>Google reviews, Ewing office</span></span></div>
 <a class="btn btn-line" href="https://www.google.com/maps?cid=2806749106084288155" target="_blank" rel="noopener">Read them on Google</a></div>
 </div></section>''')
     out.append(f'''<section class="t-feat"><div class="wrap workwith">{QUOTE_BIG}<figure>

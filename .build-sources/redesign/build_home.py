@@ -82,7 +82,7 @@ body = f'''<body class="cg-site home">
 <a class="btn btn-line" href="tel:+16099248500">{PHONE.format(s=18, w=2)}Call (609) 924-8500</a>
 </div>
 <div class="h-trust">
-<a class="h-rating" href="#our-offices">{GOOGLE.format(s=26)}<span class="h-rating-t"><span class="h-rating-top"><strong class="serif">5.0</strong>{stars(14)}</span><span class="h-rating-sub">113 <span class="ph-hide">Google </span>reviews, four offices</span></span></a>
+<a class="h-rating" href="#our-offices">{GOOGLE.format(s=26)}<span class="h-rating-t"><span data-cg-yes hidden><span class="h-rating-top"><strong class="serif" data-cg-r></strong>{stars(14).replace('aria-label="5 out of 5 stars"', 'data-cg-stars')}</span></span><span class="h-rating-sub"><span data-cg-no>Google reviews, Ewing office</span><span data-cg-yes hidden><span data-cg-n></span> <span class="ph-hide">Google </span>reviews, Ewing office</span></span></span></a>
 <span class="h-vbar" aria-hidden="true"></span>
 <span class="h-aila"><img src="/images/redesign/aila-logo.svg" alt="AILA" width="34" height="34"><span>Member, American Immigration Lawyers <span class="ph-hide">Association</span><span class="ph-only">Assoc.</span></span></span>
 </div>
@@ -197,7 +197,7 @@ body = f'''<body class="cg-site home">
 <div class="wrap">
 <div class="sec-head">
 <div class="sec-head-t"><p class="eyebrow">Client stories</p><h2 class="display h-l h-h2">What our clients say about working with us</h2></div>
-<div class="h-rbox">{GOOGLE.format(s=34)}<span class="h-rbox-t"><span class="h-rbox-top"><strong class="serif">5.0</strong>{stars(17)}</span><a href="#our-offices">113 Google reviews across our four offices</a></span></div>
+<div class="h-rbox">{GOOGLE.format(s=34)}<span class="h-rbox-t"><span data-cg-yes hidden><span class="h-rbox-top"><strong class="serif" data-cg-r></strong>{stars(17).replace('aria-label="5 out of 5 stars"', 'data-cg-stars')}</span></span><a href="#our-offices"><span data-cg-yes hidden><span data-cg-n></span> </span>Google reviews, Ewing office</a></span></div>
 </div>
 <div class="rv-track" data-swipe="rv" tabindex="0" aria-label="Client reviews">
 {"".join(review(*r) for r in REVIEWS)}
@@ -239,6 +239,7 @@ body = f'''<body class="cg-site home">
 {footer()}
 </div>
 <script src="/js/cg.js?v={V}" defer></script>
+<script src="/js/cg-reviews.js?v={V}" defer></script>
 </body>
 </html>
 '''
