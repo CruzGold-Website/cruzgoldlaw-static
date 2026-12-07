@@ -1,0 +1,19 @@
+/* "Written by" and "Reviewed by" boxes and the click-to-play video (2026-12-07).
+   Cached for 7 days. After any change to this file run: node .build-sources/bump-asset-version.mjs css/cg-trust.css
+   (gives it a new ?v= on every page that links it; see README.md). */
+.author-n a{color:inherit;text-decoration:underline;text-decoration-color:#bf992d;text-decoration-thickness:2px;text-underline-offset:4px}
+.author-n a:hover{color:#866a19}
+.author-t .author-role{margin:0;font-size:14.5px;color:#5b6070}
+.rv-by{display:flex;align-items:center;gap:14px;margin:0 0 28px;padding:16px 0;border-top:1px solid #e3d9c8;border-bottom:1px solid #e3d9c8}
+.rv-by img{flex:0 0 52px;width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #bf992d}
+.rv-by div{display:flex;flex-direction:column;gap:2px;font-size:14.5px;line-height:1.5}
+.rv-by p{margin:0}
+.rv-by-n{font-size:17px;font-weight:800}
+.rv-by-n a{color:#0c152c}
+.rv-by-r,.rv-by-d{color:#5b6070}
+.cg-video{position:relative;aspect-ratio:16/9;margin:0 0 32px;border-radius:16px;overflow:hidden;background:#0c152c}
+.cg-video-play,.cg-video video{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:none}
+.cg-video-play{cursor:pointer}
+.cg-video-play img{width:100%;height:100%;object-fit:cover}
+.cg-video-play span{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:#bf992d;color:#0c152c;font-size:26px;line-height:68px;text-align:center}
+.cg-video-play:focus-visible{outline:3px solid #bf992d;outline-offset:-3px}

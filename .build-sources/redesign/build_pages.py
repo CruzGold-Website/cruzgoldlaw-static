@@ -186,9 +186,14 @@ def author_box(p):
     a = p.author
     if not a: return ""
     t = a.select_one(".cg-author-bio__text") or a
+    # Pages that show Zachary as author (a byline) get the "Written by" box (BUILD-BRIEF 2026-12-07, section 3).
+    # Its bio is two sentences of the existing copy: the "paralegal ... seven years" sentence is left out of the box.
+    bio = inner(t).replace(" He began as a paralegal and has more than seven years of legal experience.", "") if p.byline else inner(t)
+    label = ('<p class="eyebrow">Written by</p><strong class="serif author-n"><a href="/about/#zachary-gold">Zachary Gold, Esq.</a></strong><p class="author-role">Owner and lead attorney</p>'
+             if p.byline else '<p class="eyebrow">About the author</p><strong class="serif author-n">Zachary Gold, Esq.</strong>')
     return f'''<div class="author">
 <img class="hexclip" src="{IMG}zachary-author.webp" alt="Attorney Zachary Gold" width="224" height="280" loading="lazy">
-<div class="author-t"><p class="eyebrow">About the author</p><strong class="serif author-n">Zachary Gold, Esq.</strong><p>{inner(t)}</p></div>
+<div class="author-t">{label}<p>{bio}</p></div>
 </div>'''
 
 def byline_html(p, role_extra=""):
@@ -328,7 +333,7 @@ def build_service(slug):
         title_block = f'''<p class="eyebrow eyeline">{group}</p>
 <h1 class="display h-xl p-hero-h">{H.escape(p.h1)}</h1>
 <p class="lede">{lede}</p>'''
-    trust = f'''<div class="p-trust"><span><strong class="serif">5.0</strong><span class="stars-t" role="img" aria-label="5 out of 5 stars">★★★★★</span>110 Google reviews, Ewing</span>
+    trust = f'''<div class="p-trust"><span><strong class="serif" data-cg-yes data-cg-r hidden></strong><span class="stars-t" role="img" data-cg-yes data-cg-stars hidden>★★★★★</span><span><span data-cg-yes hidden><span data-cg-n></span> </span>Google reviews, Ewing office</span></span>
 <span><img src="{IMG}aila-logo.svg" alt="AILA" width="26" height="26">AILA member</span><span class="es">¡Hablamos español!</span></div>'''
     byl = byline_html(p) if p.byline else ""
     hero = f'''<section class="p-hero">
@@ -447,6 +452,7 @@ EXCERPT = {}
 # ---------------------------------------------------------------- page shell
 def page_html(p, inner_html, css=("cg.css", "cg-pages.css"), extra_css=()):
     head, _ = head_of(p.raw, css)
+    if p.byline and "cg-trust.css" not in extra_css: extra_css = tuple(extra_css) + ("cg-trust.css",)
     links = "".join(f'<link rel="stylesheet" href="/css/{c}?v={V}">\n' for c in tuple(css) + tuple(extra_css))
     pre = ('<link rel="preload" href="/fonts/TuGOUUFxWphYQ6YI6q9Xp61FQzxDRKmzr1lWfxk.woff2" as="font" type="font/woff2" crossorigin>\n'
            '<link rel="preload" href="/fonts/mulish-v18-latin.woff2" as="font" type="font/woff2" crossorigin>\n')
@@ -457,7 +463,8 @@ def page_html(p, inner_html, css=("cg.css", "cg-pages.css"), extra_css=()):
     body_cls = 'class="cg-site cg-inner"'
     return (head + "</head>\n<body " + body_cls + ">\n<div class=\"cg\">\n" + header(book="#book" if p.cal_url else "/contact/") +
             "\n<main id=\"main\">\n" + inner_html + "\n</main>\n" + footer(book="#book" if p.cal_url else "/contact/") + "\n</div>\n" +
-            f'<script src="/js/cg.js?v={V}" defer></script>\n</body>\n</html>\n')
+            f'<script src="/js/cg.js?v={V}" defer></script>\n' +
+            ('<script src="/js/cg-reviews.js?v=%s" defer></script>\n' % V if "data-cg-yes" in inner_html else "") + '</body>\n</html>\n')
 
 # pages for a city with its own line: the header call button, the phone top bar and the sticky call bar dial that office
 PAGE_PHONE = {"immigration-lawyer-philadelphia": ("+12156082131", "(215) 608-2131", "Philadelphia"),

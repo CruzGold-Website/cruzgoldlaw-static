@@ -8,7 +8,7 @@
     "sitemap": "node .build-sources/generate-sitemap.mjs",
     "bump": "node .build-sources/bump-asset-version.mjs",
     "dev": "npx --yes wrangler@4 pages dev . --port 8788 --compatibility-date=2026-11-01",
-    "test": "node --test .build-sources/visit.test.mjs"
+    "test": "node --test .build-sources/visit.test.mjs .build-sources/schema.test.mjs"
   },
   "keywords": [],
   "author": "",

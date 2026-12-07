@@ -48,7 +48,8 @@ const PHONES = [['Ewing', ', NJ', '+16099248500', '(609) 924-8500'],
                 ['Houston', ', TX', '+18329247490', '(832) 924-7490']];
 const PLUS = (s, w) => `<svg class="ic-plus" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#866a19" stroke-width="${w}" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>`;
 const MINUS = (s, w) => `<svg class="ic-minus" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#866a19" stroke-width="${w}" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>`;
-const AUTHOR_BIO = 'Zachary Gold is the owner and lead attorney of Cruz Gold &amp; Associates, the immigration firm his mother, Marta Cruz Gold, founded in 1995. He began as a paralegal and has more than seven years of legal experience. He is a Rutgers University graduate, earned his law degree at Drexel University and is a member of the American Immigration Lawyers Association.';
+// Two sentences of the existing bio, for the "Written by" box (the paralegal / seven years sentence is left out).
+const AUTHOR_BIO = 'Zachary Gold is the owner and lead attorney of Cruz Gold &amp; Associates, the immigration firm his mother, Marta Cruz Gold, founded in 1995. He is a Rutgers University graduate, earned his law degree at Drexel University and is a member of the American Immigration Lawyers Association.';
 
 function fail(msg) { console.error('Error: ' + msg); process.exit(1); }
 
@@ -263,7 +264,7 @@ const intro = usedSecs.length && usedSecs[0][0] === null ? 1 : 0;
 parts.splice(parts.length >= intro + 5 ? Math.min(parts.length, intro + 3) : Math.min(parts.length, intro + 2), 0, inline);
 const author = `<div class="author">
 <img class="hexclip" src="${IMG}zachary-author.webp" alt="Attorney Zachary Gold" width="224" height="280" loading="lazy">
-<div class="author-t"><p class="eyebrow">About the author</p><strong class="serif author-n">Zachary Gold, Esq.</strong><p>${AUTHOR_BIO}</p></div>
+<div class="author-t"><p class="eyebrow">Written by</p><strong class="serif author-n"><a href="/about/#zachary-gold">Zachary Gold, Esq.</a></strong><p class="author-role">Owner and lead attorney</p><p>${AUTHOR_BIO}</p></div>
 </div>`;
 const relI = parts.findIndex(x => x.includes('class="chips"'));
 parts.splice(relI > -1 ? relI : parts.length, 0, author);
@@ -338,7 +339,7 @@ const head = readFileSync(join(PARTIALS, 'head-template.html'), 'utf8')
   .replace(/\{\{CANONICAL\}\}/g, canonical)
   .replace(/\{\{OG_TYPE\}\}/g, 'article')
   .replace(/\{\{HEAD_EXTRA\}\}/g, extra.join('\n'))
-  .replace(/\{\{PAGE_CSS\}\}/g, cssFile ? `<link rel="stylesheet" href="/${cssFile.replace(/^\//, '')}">` : '');
+  .replace(/\{\{PAGE_CSS\}\}/g, '<link rel="stylesheet" href="/css/cg-trust.css?v=20261207">' + (cssFile ? `<link rel="stylesheet" href="/${cssFile.replace(/^\//, '')}">` : ''));
 const header = readFileSync(join(PARTIALS, 'header.html'), 'utf8').replace(/^<!--[\s\S]*?-->\r?\n/, '');
 const footer = readFileSync(join(PARTIALS, 'footer.html'), 'utf8');
 

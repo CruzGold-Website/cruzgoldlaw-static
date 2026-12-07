@@ -23,6 +23,35 @@ visitors can see the old file for up to a week. A new page links the same `?v=` 
 
 ---
 
+## Google rating, attorney schema, Written by, Reviewed by and video
+
+Website Design SOP. The static HTML carries no typed-in rating or review count.
+
+- **Rating.** `js/cg-reviews.js` asks the reviews worker for the Ewing office profile (client `cruzgold-law`, the only
+  place the slug is written), keeps the answer for an hour per visitor (`sessionStorage`), writes the rating and count
+  into every spot marked `data-cg-yes` / `data-cg-r` / `data-cg-n`, and only then adds `AggregateRating` (`ratingValue`,
+  `reviewCount`, `bestRating` 5) to the business entity (`/#organization`) in the page's JSON-LD. No answer means no
+  number and no `AggregateRating`; the line then reads without a number (`data-cg-no` text, or the plain label). A page
+  that shows the rating links the script after `cg.js`; a page that does not, does not. The worker has counted the Ewing
+  profile only, so every line says "Ewing office", never "four offices". Never type a number into these lines.
+  The worker checks the `Origin` header: the site's domains are on its list for `cruzgold-law`.
+- **Attorney.** One `Person` for Zachary Gold, `/about/#zachary-gold`, the same on every page; the business lists him as
+  `employee`. When the firm sends bar admissions, add `hasCredential` to the entity on every
+  page and the admission line to `ATTORNEYS` in `.build-sources/trust-boxes.mjs`.
+- **Written by.** A blog post with the byline under the title ends with the "Written by" box (`.author`, styles in
+  `css/cg-trust.css`). `build-page.mjs` writes it; copy it from an existing post for hand-made pages.
+- **Reviewed by and video.** Both come from data files that start empty: `.build-sources/data/attorney-reviews.json` and
+  `.build-sources/data/videos.json` (formats at the top of `.build-sources/trust-boxes.mjs`). Add an entry only after a
+  real attorney sign-off or a real video exists, run `node .build-sources/trust-boxes.mjs`, commit the pages. Removing
+  the entry and running it again takes the box out. `npm test` fails when the pages and the data files disagree.
+- **A new rating spot** copies the markup of an existing one (for example the `p-trust` line); `npm test` checks that
+  the pages that load the script are exactly the pages that have such a spot.
+- **Not in the HTML at build time.** Cloudflare Pages has no build command here, so the numbers arrive in the browser.
+  An always-in-the-HTML version needs a build command in the Pages settings that fetches the worker and writes the
+  numbers into the pages before deploy.
+
+---
+
 ## Repository Structure
 
 ```
