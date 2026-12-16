@@ -225,10 +225,26 @@
     return null;
   }
 
+  var GBP_SOURCE = /^(gbp|gmb|google[-_ ]?(my[-_ ]?)?business|google[-_ ]?maps|business[-_ ]?profile)$/;
+
   function officeOfTouch(touch) {
-    var source = touch && touch.utm && touch.utm.utm_source;
-    source = source ? String(source).toLowerCase() : '';
-    return OFFICE_SOURCES.indexOf(source) !== -1 ? source : null;
+    var utm = touch && touch.utm;
+    if (!utm) return null;
+    var source = utm.utm_source ? String(utm.utm_source).toLowerCase() : '';
+    if (OFFICE_SOURCES.indexOf(source) !== -1) return source;
+    // Google Business Profile links carry utm_source=gbp & utm_campaign=<office> (or utm_content=<office>).
+    if (GBP_SOURCE.test(source)) {
+      var campaign = utm.utm_campaign ? String(utm.utm_campaign).toLowerCase() : '';
+      if (OFFICE_SOURCES.indexOf(campaign) !== -1) return campaign;
+      var content = utm.utm_content ? String(utm.utm_content).toLowerCase() : '';
+      if (OFFICE_SOURCES.indexOf(content) !== -1) return content;
+      for (var i = 0; i < OFFICE_SOURCES.length; i++) {
+        if (campaign.indexOf(OFFICE_SOURCES[i]) !== -1 || content.indexOf(OFFICE_SOURCES[i]) !== -1) {
+          return OFFICE_SOURCES[i];
+        }
+      }
+    }
+    return null;
   }
 
   // The first office this visitor showed an interest in stays with them for
