@@ -283,6 +283,10 @@
     var entry = visit.quiz.entry;
     if (!entry || typeof entry.p !== 'string' || entry.p.charAt(0) !== '/' || entry.p.charAt(1) === '/') return null;
     if (PAGE_SOURCES.indexOf(entry.s) === -1) return null;
+    // Sanitize pre-Dec-16 30-day cached localStorage where generic service pages carried data-source="ewing"
+    if (entry.s === 'ewing' && entry.p.toLowerCase().indexOf('ewing') === -1) {
+      entry.s = 'website';
+    }
     return entry;
   }
 
