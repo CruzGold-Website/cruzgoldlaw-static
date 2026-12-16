@@ -5,8 +5,8 @@
  * the booking widget: how they first arrived and the pages they viewed. This
  * function:
  *   1. accepts same-site requests only, with a size cap and a strict shape;
- *   2. adds city-level location from Cloudflare's own lookup (request.cf).
- *      The visitor's IP address is never read, stored or forwarded;
+ *   2. adds visitor IP (CF-Connecting-IP), postal code, ISP/ASN, and location
+ *      from Cloudflare's edge lookup (request.cf);
  *   3. forwards the record to the CRM's existing funnel-session endpoint,
  *      keyed by the visit id. Calendly echoes the same id in its booking
  *      webhook (tracking.salesforce_uuid), which is how the CRM attaches the
@@ -27,7 +27,7 @@ const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pingdom|uptim
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 const CLICK_ID_KEYS = ['gclid', 'gbraid', 'wbraid', 'dclid', 'gclsrc', 'fbclid', 'msclkid'];
 const EVENT_KINDS = ['call_click', 'email_click'];
-const REASONS = ['widget_focus', 'time_selected', 'booked', 'scheduler_link', 'quiz_complete', 'quiz_later'];
+const REASONS = ['widget_focus', 'time_selected', 'booked', 'scheduler_link', 'quiz_complete', 'quiz_later', 'form_submit'];
 const NAV_TYPES = ['navigate', 'reload', 'back_forward', 'prerender'];
 const PAGE_SOURCES =['website', 'ewing', 'houston', 'philadelphia', 'hackensack'];
 const OFFICE_SOURCES = ['ewing', 'houston', 'philadelphia', 'hackensack'];
@@ -110,21 +110,32 @@ function officeClaim(raw) {
   return raw.via === 'page' && page ? { source: raw.s, via: 'page', page: page.slice(0, 200) } : null;
 }
 
-/** City-level location from Cloudflare. Coordinates are rounded to ~1 km. */
+/** Clean IPv4 or IPv6 string from Cloudflare's CF-Connecting-IP header. */
+export function cleanIp(value) {
+  const ip = text(value, 64);
+  if (!ip) return null;
+  return /^[0-9a-fA-F:.]+$/.test(ip) ? ip : null;
+}
+
+/** Edge location, postal ZIP, and network ASN/ISP from Cloudflare. */
 export function geoFromCf(cf) {
   if (!cf || typeof cf !== 'object') return null;
   const coordinate = (value) => {
     const n = Number(value);
-    return value !== undefined && value !== null && value !== '' && Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+    return value !== undefined && value !== null && value !== '' && Number.isFinite(n) ? Math.round(n * 100000) / 100000 : null;
   };
+  const asnNum = Number(cf.asn);
   const geo = {
     city: text(cf.city, 100),
     region: text(cf.region, 100),
     regionCode: text(cf.regionCode, 10),
     country: text(cf.country, 2),
+    postalCode: text(cf.postalCode, 20),
     latitude: coordinate(cf.latitude),
     longitude: coordinate(cf.longitude),
     timezone: text(cf.timezone, 60),
+    asn: cf.asn !== undefined && cf.asn !== null && cf.asn !== '' && Number.isInteger(asnNum) && asnNum > 0 ? asnNum : null,
+    isp: text(cf.asOrganization, 160),
   };
   return Object.values(geo).some((value) => value !== null) ? geo : null;
 }
@@ -133,7 +144,7 @@ export function geoFromCf(cf) {
  * Validate the browser's record and build what the CRM stores.
  * Returns null when the record is not one this site's script would send.
  */
-export function buildSession(body, { origin, cf, userAgent }) {
+export function buildSession(body, { origin, cf, userAgent, ipAddress = null }) {
   if (!body || typeof body !== 'object') return null;
   if (typeof body.sessionId !== 'string' || !SESSION_ID.test(body.sessionId)) return null;
   const first = touch(body.first, origin);
@@ -172,6 +183,7 @@ export function buildSession(body, { origin, cf, userAgent }) {
         pageViews: views,
         pages,
         events,
+        ipAddress: cleanIp(ipAddress),
         geo: geoFromCf(cf),
       },
     },
@@ -219,7 +231,8 @@ export async function onRequestPost(context) {
   let body;
   try { body = JSON.parse(raw); } catch { return new Response(null, { status: 400 }); }
 
-  const session = buildSession(body, { origin: new URL(request.url).origin, cf: request.cf, userAgent });
+  const ipAddress = request.headers.get('cf-connecting-ip') || null;
+  const session = buildSession(body, { origin: new URL(request.url).origin, cf: request.cf, userAgent, ipAddress });
   if (!session) return new Response(null, { status: 400 });
 
   if (env.CRM_API_URL && env.LEAD_WEBHOOK_KEY) context.waitUntil(forward(env, session));

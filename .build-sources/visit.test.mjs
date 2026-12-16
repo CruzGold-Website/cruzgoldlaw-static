@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { buildSession, geoFromCf, isSameSite, onRequestPost, QUIZ_ANSWERS } from '../functions/api/visit.js';
+import { buildSession, cleanIp, geoFromCf, isSameSite, onRequestPost, QUIZ_ANSWERS } from '../functions/api/visit.js';
+import { onRequestPost as onLeadSubmitPost } from '../functions/api/lead-submit.js';
 
 const ID = 'web_3f2b8c1e-9a4d-4e7f-8b21-0c5d6e7f8a9b';
 const ORIGIN = 'https://cruzgoldlaw.com';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1';
 const CF = { city: 'Philadelphia', region: 'Pennsylvania', regionCode: 'PA', country: 'US',
-  latitude: '39.95233', longitude: '-75.16379', timezone: 'America/New_York' };
+  postalCode: '19109', latitude: '39.95233', longitude: '-75.16379', timezone: 'America/New_York',
+  asn: 7922, asOrganization: 'Comcast Cable Communications, LLC' };
 
 function record(overrides = {}) {
   return {
@@ -67,8 +69,10 @@ test('builds the CRM session from a browser record', () => {
   assert.equal(session.data.visit.pageViews, 2);
   assert.deepEqual(session.data.visit.pages.map((page) => page.p), ['/asylum-lawyer/', '/contact/']);
   assert.equal(session.data.visit.events[0].e, 'call_click');
+  assert.equal(session.data.visit.ipAddress, null);
   assert.deepEqual(session.data.visit.geo, { city: 'Philadelphia', region: 'Pennsylvania', regionCode: 'PA',
-    country: 'US', latitude: 39.95, longitude: -75.16, timezone: 'America/New_York' });
+    country: 'US', postalCode: '19109', latitude: 39.95233, longitude: -75.16379, timezone: 'America/New_York',
+    asn: 7922, isp: 'Comcast Cable Communications, LLC' });
 });
 
 test('rejects records this site would not send', () => {
@@ -99,11 +103,14 @@ test('drops fields it does not know and off-site paths', () => {
   assert.equal(session.data.visit.geo, null);
 });
 
-test('location is city-level and never includes an address', () => {
-  assert.deepEqual(geoFromCf({ city: 'Houston', latitude: '29.76328', longitude: '-95.36327' }),
-    { city: 'Houston', region: null, regionCode: null, country: null, latitude: 29.76, longitude: -95.36, timezone: null });
+test('edge location includes postal ZIP, ASN/ISP, and sanitizes CF-Connecting-IP', () => {
+  assert.deepEqual(geoFromCf({ city: 'Houston', postalCode: '77002', latitude: '29.76328', longitude: '-95.36327', asn: 7018, asOrganization: 'AT&T Services, Inc.' }),
+    { city: 'Houston', region: null, regionCode: null, country: null, postalCode: '77002', latitude: 29.76328, longitude: -95.36327, timezone: null, asn: 7018, isp: 'AT&T Services, Inc.' });
   assert.equal(geoFromCf({}), null);
   assert.equal(geoFromCf(undefined), null);
+  assert.equal(cleanIp('73.194.22.18'), '73.194.22.18');
+  assert.equal(cleanIp('2601:40:c000::1'), '2601:40:c000::1');
+  assert.equal(cleanIp('evil<script>'), null);
 });
 
 test('same-site check', () => {
@@ -123,7 +130,7 @@ test('handler forwards a valid record to the CRM with the key', async (t) => {
   });
   const pending = [];
   const response = await onRequestPost({
-    request: request(record()),
+    request: Object.assign(request(record({ reason: 'form_submit' }), { 'cf-connecting-ip': '73.194.22.18' }), { cf: CF }),
     env: { CRM_API_URL: 'https://crm.example/', LEAD_WEBHOOK_KEY: 'secret' },
     waitUntil: (promise) => pending.push(promise),
   });
@@ -132,7 +139,43 @@ test('handler forwards a valid record to the CRM with the key', async (t) => {
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'https://crm.example/api/funnel-sessions');
   assert.equal(calls[0].init.headers['x-api-key'], 'secret');
-  assert.equal(JSON.parse(calls[0].init.body).sessionId, ID);
+  const forwarded = JSON.parse(calls[0].init.body);
+  assert.equal(forwarded.sessionId, ID);
+  assert.equal(forwarded.data.visit.ipAddress, '73.194.22.18');
+  assert.equal(forwarded.data.visit.reason, 'form_submit');
+  assert.equal(forwarded.data.visit.geo.postalCode, '19109');
+});
+
+test('lead-submit forwards sessionId, CF-Connecting-IP and edge geo directly to CRM /api/leads/intake', async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push({ url, init });
+    return new Response(JSON.stringify({ lead_id: 'lead-123', status: 'new_lead' }), { status: 201 });
+  });
+  const req = Object.assign(new Request(ORIGIN + '/api/lead-submit', {
+    method: 'POST',
+    headers: { origin: ORIGIN, 'content-type': 'application/json', 'cf-connecting-ip': '73.194.22.18' },
+    body: JSON.stringify({
+      first_name: 'Jane',
+      last_name: 'Doe',
+      email: 'jane@example.com',
+      source: 'website',
+      session_id: ID,
+      website: '',
+    }),
+  }), { cf: CF });
+  const res = await onLeadSubmitPost({
+    request: req,
+    env: { CRM_API_URL: 'https://crm.example/', LEAD_WEBHOOK_KEY: 'secret' },
+  });
+  assert.equal(res.status, 201);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://crm.example/api/leads/intake');
+  const sent = JSON.parse(calls[0].init.body);
+  assert.equal(sent.session_id, ID);
+  assert.equal(sent.ip_address, '73.194.22.18');
+  assert.equal(sent.geo.postalCode, '19109');
+  assert.equal(sent.geo.isp, 'Comcast Cable Communications, LLC');
 });
 
 test('handler refuses other sites, bad input and oversize bodies, and skips bots', async (t) => {

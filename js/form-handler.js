@@ -10,6 +10,9 @@
  */
 (function () {
 
+  var FIRST_PARTY_SUBMIT_URL = '/api/lead-submit';
+  var VISIT_ENDPOINT = '/api/visit';
+  var VISIT_KEY = 'cg_visit_v1';
   var WORKER_URL = 'https://cg-lead-proxy.bilal-17f.workers.dev/submit';
 
   /* ────────────────────────────────────────────
@@ -85,7 +88,46 @@
     var honeypot = form.querySelector('input[name="website"]');
     payload.website = (honeypot && honeypot.value) ? honeypot.value : '';
 
+    // Attach first-party visit sessionId so the CRM links UTMs, page trail, and edge IP/geo
+    try {
+      var storedVisit = JSON.parse(window.localStorage.getItem(VISIT_KEY) || 'null');
+      if (storedVisit && typeof storedVisit.id === 'string' && storedVisit.id.indexOf('web_') === 0) {
+        payload.session_id = storedVisit.id;
+      }
+    } catch (e) { /* private mode */ }
+
     return payload;
+  }
+
+  function flushVisitBeforeSubmit(formSource) {
+    try {
+      var v = JSON.parse(window.localStorage.getItem(VISIT_KEY) || 'null');
+      if (!v || !v.id || !v.first) return Promise.resolve();
+      var pageSrc = ['website', 'ewing', 'houston', 'philadelphia', 'hackensack'].indexOf(formSource) !== -1
+        ? formSource
+        : 'website';
+      var body = JSON.stringify({
+        sessionId: v.id,
+        reason: 'form_submit',
+        bookingPage: window.location.pathname,
+        pageSource: pageSrc,
+        office: v.office || null,
+        first: v.first,
+        last: v.last || null,
+        pages: Array.isArray(v.pages) ? v.pages : [],
+        events: Array.isArray(v.events) ? v.events : [],
+        views: v.views || (Array.isArray(v.pages) ? v.pages.length : 1)
+      });
+      return fetch(VISIT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body,
+        keepalive: true,
+        credentials: 'omit'
+      }).catch(function () {});
+    } catch (e) {
+      return Promise.resolve();
+    }
   }
 
   /* ────────────────────────────────────────────
@@ -196,10 +238,21 @@
 
     var payload = buildPayload(form, formId);
 
-    fetch(WORKER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+    flushVisitBeforeSubmit(payload.source).then(function () {
+      return fetch(FIRST_PARTY_SUBMIT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }).then(function (res) {
+      if (res.status === 404 || res.status === 405) {
+        return fetch(WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+      return res;
     })
     .then(function (res) {
       if (res.ok) {
